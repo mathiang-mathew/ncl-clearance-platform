@@ -32,6 +32,27 @@ def company_required(view):
     return wrapper
 
 
+def roles_required(*roles):
+    """
+    Only people with one of these roles may open the page. For example:
+
+        @roles_required(User.MANAGER, User.FINANCE_OFFICER)
+        def cash_book(request): ...
+    """
+
+    def decorator(view):
+        @wraps(view)
+        @company_required
+        def wrapper(request, *args, **kwargs):
+            if request.user.role not in roles:
+                raise PermissionDenied
+            return view(request, *args, **kwargs)
+
+        return wrapper
+
+    return decorator
+
+
 def manager_required(view):
     """Only managers may open this page."""
 

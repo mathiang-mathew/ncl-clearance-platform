@@ -45,6 +45,13 @@
         {% icon "request_quote" %} Charges
       </a>
 
+      <p class="nav-label">Money</p>
+      {% if request.user.is_manager or request.user.role == "finance_officer" %}
+        <a href="{% url 'money:cash_book' %}" {% if here == 'money:cash_book' %}class="here" aria-current="page"{% endif %}>
+          {% icon "point_of_sale" %} Cash book
+        </a>
+      {% endif %}
+
       <p class="nav-label">Team</p>
       <a href="{% url 'team:announcements' %}" {% if here == 'team:announcements' %}class="here" aria-current="page"{% endif %}>
         {% icon "campaign" %} Announcements

@@ -1,0 +1,152 @@
+{% extends "layouts/app.html" %}
+{% load icons %}
+
+{% block title %}Cash book{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Cash book</h1>
+    <p>Money in and out of the office cash box, in SSP and USD. Count the cash at the end of each day and close the day.</p>
+  </div>
+</div>
+
+<div class="day-bar">
+  <a class="btn btn-plain btn-small" href="?day={{ previous_day|date:'Y-m-d' }}">{% icon "chevron_left" %} Day before</a>
+  <div class="day-name">
+    <h2>{{ day|date:"l j F Y" }}</h2>
+    {% if closing %}<span class="tag green">Closed</span>{% elif not can_record %}<span class="tag">Locked</span>{% elif is_today %}<span class="tag brand">Today</span>{% endif %}
+  </div>
+  {% if next_day %}
+    <a class="btn btn-plain btn-small" href="?day={{ next_day|date:'Y-m-d' }}">Day after {% icon "chevron_right" %}</a>
+  {% else %}
+    <span></span>
+  {% endif %}
+</div>
+
+<div class="money-cards section">
+  {% for row in summary %}
+    <div class="money-card">
+      <p class="money-card-label">{{ row.currency }} at the end of the day</p>
+      <p class="money-card-total">{{ row.end|floatformat:"2g" }}</p>
+      <dl>
+        <div><dt>Start of day</dt><dd>{{ row.start|floatformat:"2g" }}</dd></div>
+        <div><dt>In</dt><dd>{% if row.money_in %}+{% endif %}{{ row.money_in|floatformat:"2g" }}</dd></div>
+        <div><dt>Out</dt><dd>{% if row.money_out %}&minus;{% endif %}{{ row.money_out|floatformat:"2g" }}</dd></div>
+      </dl>
+    </div>
+  {% endfor %}
+</div>
+
+<div class="columns section">
+  <section>
+    <div class="section-head">
+      <h2>Entries</h2>
+      <p>{{ entries|length }} on this day</p>
+    </div>
+    {% if entries %}
+      <div class="table-wrap">
+        <table class="stack">
+          <thead><tr><th>What</th><th>Amount</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+          <tbody>
+            {% for entry in entries %}
+              <tr>
+                <td>
+                  <strong>{{ entry.description }}</strong>
+                  <span class="muted">{{ entry.get_category_display }}, {{ entry.created_at|date:"H:i" }}{% if entry.recorded_by %}, {{ entry.recorded_by.full_name }}{% endif %}</span>
+                </td>
+                <td class="number amount-{{ entry.direction }}">{% if entry.direction == "in" %}+{% else %}&minus;{% endif %}{{ entry.amount|floatformat:"2g" }} {{ entry.currency }}</td>
+                <td>
+                  {% if can_record and not entry.is_automatic %}
+                    {% if request.user.is_manager or entry.recorded_by == request.user %}
+                      <form class="row-actions" method="post" action="{% url 'money:delete_cash_entry' entry.pk %}" data-confirm="Remove this entry from the cash book?">
+                        {% csrf_token %}
+                        <button class="link-button" type="submit">Remove</button>
+                      </form>
+                    {% endif %}
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% elif can_record %}
+      <p class="empty">Nothing recorded on this day. Using the cash book for the first time? Add what is in the box now as Money in, with the kind "Opening balance".</p>
+    {% else %}
+      <p class="empty">Nothing was recorded on this day.</p>
+    {% endif %}
+  </section>
+
+  <div>
+    {% if can_record %}
+      <section class="panel">
+        <h2>Add to the cash book</h2>
+        <form class="form" method="post" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="action" value="entry">
+          <div class="form-grid">
+            {% include "includes/field.html" with field=entry_form.direction wide=True %}
+            {% include "includes/field.html" with field=entry_form.amount %}
+            {% include "includes/field.html" with field=entry_form.currency %}
+            {% include "includes/field.html" with field=entry_form.category wide=True %}
+            {% include "includes/field.html" with field=entry_form.description wide=True %}
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-main" type="submit">{% icon "add" %} Add</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel paper section">
+        <h2>Close the day</h2>
+        <p class="muted">Count the cash in the box and type what you find. If it is different from the book, the difference is recorded. After that, this day is locked.</p>
+        <form class="form" method="post" novalidate data-confirm="Close {{ day|date:'j F' }}? Its entries will be locked.">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="close">
+          <div class="form-grid">
+            {% include "includes/field.html" with field=close_form.counted_ssp %}
+            {% include "includes/field.html" with field=close_form.counted_usd %}
+            {% include "includes/field.html" with field=close_form.note wide=True %}
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-plain" type="submit">{% icon "lock" %} Close the day</button>
+          </div>
+        </form>
+      </section>
+    {% elif closing %}
+      <section class="panel paper">
+        <h2>Cash count</h2>
+        <p class="muted">Closed by {{ closing.closed_by.full_name|default:"someone" }} at {{ closing.closed_at|date:"H:i, j M" }}.</p>
+        {% with rows=closing.rows %}
+          <table class="count-table">
+            <thead><tr><th><span class="visually-hidden">What</span></th>{% for row in rows %}<th>{{ row.currency }}</th>{% endfor %}</tr></thead>
+            <tbody>
+              <tr><th>Book</th>{% for row in rows %}<td class="number">{{ row.expected|floatformat:"2g" }}</td>{% endfor %}</tr>
+              <tr><th>Counted</th>{% for row in rows %}<td class="number">{{ row.counted|floatformat:"2g" }}</td>{% endfor %}</tr>
+              <tr>
+                <th>Difference</th>
+                {% for row in rows %}
+                  <td class="number{% if row.difference < 0 %} short{% endif %}">{% if row.difference %}{{ row.difference|floatformat:"2g" }}{% else %}None{% endif %}</td>
+                {% endfor %}
+              </tr>
+            </tbody>
+          </table>
+        {% endwith %}
+        {% if closing.note %}<p class="space-top">{{ closing.note }}</p>{% endif %}
+        {% if can_reopen %}
+          <form class="space-top" method="post" action="{% url 'money:reopen_day' closing.day|date:'Y-m-d' %}" data-confirm="Open {{ closing.day|date:'j F' }} again? Its cash count will be removed.">
+            {% csrf_token %}
+            <button class="btn btn-plain btn-small" type="submit">{% icon "lock_open" %} Open this day again</button>
+          </form>
+        {% endif %}
+      </section>
+    {% else %}
+      <section class="panel paper">
+        <h2>Locked</h2>
+        <p class="muted">A later day has been closed, so this day can no longer change.</p>
+      </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
