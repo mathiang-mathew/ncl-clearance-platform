@@ -18,7 +18,7 @@ National Carrier Logistics' paper record book first, then the truck records once
 | 1. Foundation | Company sign-up and approval, sign in, roles, staff invitations, company details and logo | Done |
 | 2. Business Book | Customers and the charge list (done). One record per truck, payments, balances and reports (waiting for the record book) | Started |
 | 3. Documents and bonds | Documents per truck, phone photos and scans, bonds register | Planned |
-| 4. Money | Cash ledger with daily closing, bank accounts, field ledger | Planned |
+| 4. Money | Cash book with a daily cash count, bank accounts, field ledger | Done |
 | 5. Manager tools | Announcements, leave requests and staff debts (done). Dashboard figures (need the Business Book) | Started |
 | 6. Customer portal | Consignment owners follow their trucks and upload documents | Planned |
 | 7. Pilot and billing | Monthly fee and receipts (done). Server, domain, training, then real trucks and other agencies | Started |
@@ -54,9 +54,10 @@ set `FEE_PAYMENT_DETAILS` in `.env`.
   restores agencies when the monthly fee is late or paid, at `/admin/`.
 - **Manager**: runs their company's workspace, invites staff, posts announcements and
   decides on leave and debt requests.
-- **Field officer**: adds customers, asks for leave and debts, and will record trucks and
-  documents at the border.
-- **Finance officer**: keeps the charge list, and will handle cash, bank accounts and payments.
+- **Field officer**: adds customers, records what they spend at the border, asks for leave
+  and debts, and will record trucks and documents.
+- **Finance officer**: keeps the charge list, the cash book and the bank accounts, and gives
+  field officers money for the border.
 
 Everyone sees the announcements, the customers and the charge list.
 
@@ -111,8 +112,8 @@ python manage.py test
 
 The tests cover signing up, approval, invitations, roles, pausing and restoring access,
 the monthly fee (paid until dates, receipts, reminders), announcements, leave and debt
-requests, customers and charges, and checks that one company can never reach another
-company's records.
+requests, customers and charges, the cash book, daily closing, bank accounts and the
+field ledger, and checks that one company can never reach another company's records.
 
 ## How the code is organised
 
@@ -131,6 +132,10 @@ billing/         The monthly fee: payments, paid until dates, reminders
   fees.py          The fee rules in one place
 book/            The Business Book: customers and the charge list for now
 team/            Announcements, leave requests and staff debts
+money/           Cash book, daily cash count, bank accounts, field ledger
+  cash.py          The cash book rules: balances, closing and locking days
+  bank.py          Bank entries, and their cash book side when cash moves
+  field.py         What each field officer is holding
 templates/       The HTML for every page
 static/          CSS, JavaScript, fonts and icons
 ```
@@ -146,6 +151,23 @@ invite = get_object_or_404(Invitation, pk=pk, company=request.user.company)
 
 If someone types the number of another company's record into the address bar, they get
 "page not found". Every new feature must follow the same pattern.
+
+## How the money pages fit together
+
+Everything is kept in SSP and USD side by side. The platform never converts one into the
+other, because the rate changes and agencies pay and receive both.
+
+- **Cash book**: money in and out of the office cash box, day by day. At the end of the day
+  someone counts the box and closes the day. If the count is different from the book, the
+  difference is recorded so the book matches the box. A closed day, and every day before it,
+  is locked. Only a manager can open the latest closed day again.
+- **Bank accounts**: deposits and withdrawals for each account. Tick "This is office cash"
+  when cash goes from the office to the bank (or back), and the cash book is updated too.
+- **Field ledger**: money given to field officers from the cash box, what they spend at the
+  border, and what they hand back. Money given or handed back updates the cash book too.
+
+First time using the cash book? Add what is in the box as Money in, with the kind
+"Opening balance". Bank accounts take their opening balance when you add them.
 
 ## Rebranding the platform
 
