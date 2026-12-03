@@ -68,14 +68,13 @@ WSGI_APPLICATION = "config.wsgi.application"
 
 
 # Database
-# On my laptop this is a simple SQLite file.
+# On a laptop, leave DATABASE_URL empty and we use a simple SQLite file.
 # On the server, DATABASE_URL points to PostgreSQL, for example:
 # postgres://ncl_user:password@localhost:5432/ncl_clearance
+DATABASE_URL = os.getenv("DATABASE_URL") or f"sqlite:///{BASE_DIR / 'db.sqlite3'}"
+
 DATABASES = {
-    "default": dj_database_url.config(
-        default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
-        conn_max_age=600,
-    )
+    "default": dj_database_url.parse(DATABASE_URL, conn_max_age=600),
 }
 
 
