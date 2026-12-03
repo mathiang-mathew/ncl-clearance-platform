@@ -1,7 +1,9 @@
 from django import forms
 from django.utils import timezone
 
-from .models import BankAccount, BankEntry, CashEntry
+from accounts.models import User
+
+from .models import BankAccount, BankEntry, CashEntry, FieldEntry
 
 MONEY = {"min_value": 0, "max_digits": 14, "decimal_places": 2}
 
@@ -47,10 +49,48 @@ class BankEntryForm(forms.ModelForm):
         self.fields["direction"].choices = [("", "Choose one")] + BankEntry.DIRECTION_CHOICES
 
     def clean_day(self):
-        day = self.cleaned_data["day"]
-        if day > timezone.localdate():
-            raise forms.ValidationError("The day cannot be in the future.")
-        return day
+        return not_in_future(self.cleaned_data["day"])
+
+
+class FieldEntryForm(forms.ModelForm):
+    """For managers and finance officers: give money, take it back, or note spending for an officer."""
+
+    class Meta:
+        model = FieldEntry
+        fields = ["officer", "kind", "day", "amount", "currency", "description"]
+        labels = {"kind": "What happened"}
+        widgets = {"day": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
+        help_texts = {"description": "For example: Border charges for truck UAX 123B."}
+
+    def __init__(self, *args, company, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["officer"].queryset = company.users.filter(role=User.FIELD_OFFICER, is_active=True).order_by("full_name")
+        self.fields["officer"].label_from_instance = lambda person: person.full_name
+        self.fields["officer"].empty_label = "Choose an officer"
+        self.fields["kind"].choices = [("", "Choose one")] + FieldEntry.KIND_CHOICES
+
+    def clean_day(self):
+        return not_in_future(self.cleaned_data["day"])
+
+
+class SpentForm(forms.ModelForm):
+    """For field officers: what they spent at the border."""
+
+    class Meta:
+        model = FieldEntry
+        fields = ["day", "amount", "currency", "description"]
+        labels = {"description": "What it was for"}
+        widgets = {"day": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
+        help_texts = {"description": "For example: Border charges for truck UAX 123B."}
+
+    def clean_day(self):
+        return not_in_future(self.cleaned_data["day"])
+
+
+def not_in_future(day):
+    if day > timezone.localdate():
+        raise forms.ValidationError("The day cannot be in the future.")
+    return day
 
 
 class CloseDayForm(forms.Form):

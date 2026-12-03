@@ -6,13 +6,13 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.test import TestCase
-from django.urls import reverse
+from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 
 from accounts.models import Company, User
 
-from . import cash
-from .models import BankAccount, BankEntry, CashEntry
+from . import cash, field
+from .models import BankAccount, BankEntry, CashEntry, FieldEntry
 
 PASSWORD = "Border-post-2026"
 
@@ -199,3 +199,64 @@ class BankTests(MoneyTestCase):
 
         self.client.force_login(self.other_finance)
         self.assertEqual(self.client.get(self.url).status_code, 404)
+
+
+class FieldLedgerTests(MoneyTestCase):
+    url = reverse_lazy("money:field_ledger")
+
+    def give(self, kind, amount, currency="SSP", day=None, officer=None):
+        return self.client.post(self.url, {
+            "officer": (officer or self.officer).pk, "kind": kind, "day": (day or self.today).isoformat(),
+            "amount": amount, "currency": currency, "description": "Truck UAX 123B",
+        })
+
+    def test_giving_money_takes_it_out_of_the_cash_box(self):
+        self.add("in", "500000")
+        self.client.force_login(self.finance)
+        self.give("given", "300000")
+
+        self.assertEqual(field.holding(self.officer)["SSP"], Decimal("300000"))
+        self.assertEqual(cash.balance(self.company, "SSP", self.today), Decimal("200000"))
+
+    def test_officer_records_spending_and_hands_back_the_rest(self):
+        self.client.force_login(self.finance)
+        self.give("given", "300000")
+
+        self.client.force_login(self.officer)
+        self.client.post(self.url, {"day": self.today.isoformat(), "amount": "250000", "currency": "SSP", "description": "Border charges"})
+        spent = FieldEntry.objects.get(kind="spent")
+        self.assertEqual(spent.officer, self.officer)
+        self.assertIsNone(spent.cash_entry)
+
+        self.client.force_login(self.finance)
+        self.give("returned", "50000")
+        self.assertEqual(field.holding(self.officer)["SSP"], Decimal("0"))
+        self.assertEqual(cash.balance(self.company, "SSP", self.today), Decimal("-250000"))
+
+    def test_officer_sees_only_their_own_entries(self):
+        other_officer = User.objects.create_user(
+            email="second@field.test", password=PASSWORD, full_name="Second Officer", company=self.company, role=User.FIELD_OFFICER
+        )
+        self.client.force_login(self.finance)
+        self.give("given", "1000", officer=other_officer)
+
+        self.client.force_login(self.officer)
+        page = self.client.get(self.url)
+        self.assertNotContains(page, "Truck UAX 123B")
+        # An officer cannot give themselves money: the kind and officer are set for them
+        self.client.post(self.url, {"officer": self.officer.pk, "kind": "given", "day": self.today.isoformat(),
+                                    "amount": "999", "currency": "SSP", "description": "Mine"})
+        self.assertEqual(FieldEntry.objects.get(description="Mine").kind, "spent")
+
+    def test_giving_on_a_closed_cash_day_is_refused(self):
+        cash.close_day(self.company, self.yesterday, Decimal("0"), Decimal("0"), self.finance)
+        self.client.force_login(self.finance)
+        response = self.give("given", "100", day=self.yesterday)
+        self.assertContains(response, "cash book for that day is closed")
+        self.assertFalse(FieldEntry.objects.exists())
+
+    def test_officers_from_another_company_cannot_be_chosen(self):
+        stranger = make_user(self.other_company, User.FIELD_OFFICER)
+        self.client.force_login(self.finance)
+        response = self.give("given", "100", officer=stranger)
+        self.assertContains(response, "Select a valid choice")

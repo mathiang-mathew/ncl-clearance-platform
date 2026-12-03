@@ -122,6 +122,47 @@ class BankEntry(models.Model):
         return f"{self.get_direction_display()} {self.amount} {self.account.currency}"
 
 
+class FieldEntry(models.Model):
+    """
+    Money a field officer carries for the agency at the border:
+    what the office gave them, what they spent, and what they handed back.
+    """
+
+    GIVEN = "given"
+    SPENT = "spent"
+    RETURNED = "returned"
+    KIND_CHOICES = [
+        (GIVEN, "Given to the officer"),
+        (SPENT, "Spent at the border"),
+        (RETURNED, "Handed back to the office"),
+    ]
+
+    company = models.ForeignKey("accounts.Company", on_delete=models.CASCADE, related_name="field_entries")
+    officer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="field_entries")
+    day = models.DateField(default=timezone.localdate)
+    kind = models.CharField(max_length=10, choices=KIND_CHOICES)
+    amount = models.DecimalField(max_digits=14, decimal_places=2, validators=[MinValueValidator(0.01)])
+    currency = models.CharField(max_length=3, choices=CURRENCY_CHOICES, default="SSP")
+    description = models.CharField(max_length=200)
+
+    # Money given or handed back passes through the office cash box, so it has a cash book entry
+    cash_entry = models.OneToOneField(CashEntry, on_delete=models.SET_NULL, null=True, blank=True, related_name="field_entry")
+
+    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-day", "-created_at", "-pk"]
+        verbose_name_plural = "field entries"
+
+    def __str__(self):
+        return f"{self.officer}: {self.get_kind_display()} {self.amount} {self.currency}"
+
+    @property
+    def adds_to_holding(self):
+        return self.kind == self.GIVEN
+
+
 class DailyClosing(models.Model):
     """
     The cash count at the end of a day.

@@ -15,12 +15,12 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from accounts.decorators import manager_required, roles_required
+from accounts.decorators import company_required, manager_required, roles_required
 from accounts.models import User
 
-from . import bank, cash
-from .forms import BankAccountForm, BankEntryForm, CashEntryForm, CloseDayForm
-from .models import BankAccount, BankEntry, CashEntry
+from . import bank, cash, field
+from .forms import BankAccountForm, BankEntryForm, CashEntryForm, CloseDayForm, FieldEntryForm, SpentForm
+from .models import BankAccount, BankEntry, CashEntry, FieldEntry
 
 finance_required = roles_required(User.MANAGER, User.FINANCE_OFFICER)
 
@@ -216,3 +216,91 @@ def delete_bank_entry(request, pk):
         bank.remove(entry)
         messages.success(request, "Entry removed.")
     return redirect("money:bank_account", pk=entry.account.pk)
+
+
+# ---------- Field ledger ----------
+
+def handles_money(user):
+    return user.role in (User.MANAGER, User.FINANCE_OFFICER)
+
+
+@company_required
+def field_ledger(request):
+    """
+    Field officers see what they are holding and record what they spend.
+    Managers and finance officers see every officer, give money and take it back.
+    """
+    company = request.user.company
+    office = handles_money(request.user)
+    today = timezone.localdate()
+
+    if office:
+        form = FieldEntryForm(company=company, initial={"day": today})
+    else:
+        form = SpentForm(initial={"day": today})
+
+    if request.method == "POST":
+        form = FieldEntryForm(request.POST, company=company) if office else SpentForm(request.POST)
+        if form.is_valid():
+            entry = form.save(commit=False)
+            entry.company = company
+            if not office:
+                entry.officer = request.user
+                entry.kind = FieldEntry.SPENT
+
+            passes_cash_box = entry.kind in (FieldEntry.GIVEN, FieldEntry.RETURNED)
+            if passes_cash_box and not cash.can_record_on(company, entry.day):
+                form.add_error("day", "The cash book for that day is closed. Pick a later day.")
+            else:
+                field.record(entry, request.user)
+                note = " The cash book is updated too." if passes_cash_box else ""
+                messages.success(request, f"Recorded.{note}")
+                return redirect("money:field_ledger")
+
+    entries = company.field_entries.select_related("officer", "recorded_by")
+    chosen_officer = None
+
+    if office:
+        officers = list(company.users.filter(role=User.FIELD_OFFICER, is_active=True).order_by("full_name"))
+        for officer in officers:
+            officer.holding = field.holding(officer)
+        # ?officer=12 shows one officer's entries
+        officer_id = request.GET.get("officer", "")
+        if officer_id.isdigit():
+            chosen_officer = next((officer for officer in officers if officer.pk == int(officer_id)), None)
+            if chosen_officer:
+                entries = entries.filter(officer=chosen_officer)
+        my_holding = None
+    else:
+        officers = []
+        entries = entries.filter(officer=request.user)
+        # One card per currency. Below zero means the officer paid from their own pocket.
+        my_holding = [
+            {"currency": currency, "amount": amount, "owed": amount < 0, "plain": abs(amount)}
+            for currency, amount in field.holding(request.user).items()
+        ]
+
+    return render(request, "money/field_ledger.html", {
+        "office": office,
+        "officers": officers,
+        "chosen_officer": chosen_officer,
+        "my_holding": my_holding,
+        "page": Paginator(entries, 50).get_page(request.GET.get("page")),
+        "form": form,
+    })
+
+
+@require_POST
+@company_required
+def delete_field_entry(request, pk):
+    company = request.user.company
+    entry = get_object_or_404(FieldEntry, pk=pk, company=company)
+    if not (request.user.is_manager or entry.recorded_by == request.user):
+        raise PermissionDenied
+
+    if entry.cash_entry and not cash.can_record_on(company, entry.cash_entry.day):
+        messages.error(request, "This went through the cash box on a day that is now closed, so it cannot be removed.")
+    else:
+        field.remove(entry)
+        messages.success(request, "Entry removed.")
+    return redirect("money:field_ledger")

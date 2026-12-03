@@ -1,0 +1,143 @@
+{% extends "layouts/app.html" %}
+{% load icons %}
+
+{% block title %}Field ledger{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Field ledger</h1>
+    {% if office %}
+      <p>Money field officers carry for the agency at the border. Give money from the cash box, see what they spent, and take back what is left.</p>
+    {% else %}
+      <p>Money you carry for the agency at the border. Record what you spend, and hand back what is left to the office.</p>
+    {% endif %}
+  </div>
+</div>
+
+{% if office %}
+  <section class="section">
+    <div class="section-head">
+      <h2>What each officer is holding</h2>
+      {% if chosen_officer %}<a href="{% url 'money:field_ledger' %}">Show everyone's entries</a>{% endif %}
+    </div>
+    {% if officers %}
+      <div class="table-wrap">
+        <table class="stack">
+          <thead><tr><th>Officer</th><th>SSP</th><th>USD</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+          <tbody>
+            {% for officer in officers %}
+              <tr>
+                <td><strong>{{ officer.full_name }}</strong></td>
+                {% for currency, amount in officer.holding.items %}
+                  <td class="number{% if amount < 0 %} short{% endif %}">
+                    {{ amount|floatformat:"2g" }} {{ currency }}
+                    {% if amount < 0 %}<span class="muted">The agency owes them</span>{% endif %}
+                  </td>
+                {% endfor %}
+                <td>
+                  <div class="row-actions">
+                    <a class="btn btn-plain btn-small" href="?officer={{ officer.pk }}">Entries</a>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty">No field officers yet. Invite them from the Staff page.</p>
+    {% endif %}
+  </section>
+{% else %}
+  <div class="money-cards section">
+    {% for row in my_holding %}
+      <div class="money-card">
+        <p class="money-card-label">{% if row.owed %}The agency owes you, {{ row.currency }}{% else %}{{ row.currency }} you are holding{% endif %}</p>
+        <p class="money-card-total">{{ row.plain|floatformat:"2g" }}</p>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<div class="columns section{% if not office %} form-first{% endif %}">
+  <section>
+    <div class="section-head">
+      <h2>{% if chosen_officer %}{{ chosen_officer.full_name }}'s entries{% elif office %}All entries{% else %}Your entries{% endif %}</h2>
+    </div>
+    {% if page.object_list %}
+      <div class="table-wrap">
+        <table class="stack">
+          <thead><tr><th>What</th><th>Day</th><th>Amount</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+          <tbody>
+            {% for entry in page.object_list %}
+              <tr>
+                <td>
+                  <strong>{{ entry.description }}</strong>
+                  <span class="muted">{{ entry.get_kind_display }}{% if office and not chosen_officer %}, {{ entry.officer.full_name }}{% endif %}{% if entry.recorded_by and entry.recorded_by != entry.officer %}, recorded by {{ entry.recorded_by.full_name }}{% endif %}</span>
+                </td>
+                <td class="number">{{ entry.day|date:"j M Y" }}</td>
+                <td class="number{% if entry.adds_to_holding %} amount-in{% endif %}">{% if entry.adds_to_holding %}+{% else %}&minus;{% endif %}{{ entry.amount|floatformat:"2g" }} {{ entry.currency }}</td>
+                <td>
+                  {% if request.user.is_manager or entry.recorded_by == request.user %}
+                    <form class="row-actions" method="post" action="{% url 'money:delete_field_entry' entry.pk %}" data-confirm="Remove this entry?{% if entry.cash_entry %} Its cash book entry is removed too.{% endif %}">
+                      {% csrf_token %}
+                      <button class="link-button" type="submit">Remove</button>
+                    </form>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if page.has_other_pages %}
+        <nav class="pager" aria-label="Pages">
+          {% if page.has_previous %}<a href="?{% if chosen_officer %}officer={{ chosen_officer.pk }}&{% endif %}page={{ page.previous_page_number }}">Newer</a>{% endif %}
+          <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+          {% if page.has_next %}<a href="?{% if chosen_officer %}officer={{ chosen_officer.pk }}&{% endif %}page={{ page.next_page_number }}">Older</a>{% endif %}
+        </nav>
+      {% endif %}
+    {% else %}
+      <p class="empty">Nothing recorded yet.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    {% if office %}
+      <h2>Record field money</h2>
+      <p class="muted">Money given or handed back goes through the cash box, so the cash book is updated too.</p>
+      <form class="form" method="post" novalidate>
+        {% csrf_token %}
+        {% include "includes/form_errors.html" %}
+        <div class="form-grid">
+          {% include "includes/field.html" with field=form.officer wide=True %}
+          {% include "includes/field.html" with field=form.kind wide=True %}
+          {% include "includes/field.html" with field=form.amount %}
+          {% include "includes/field.html" with field=form.currency %}
+          {% include "includes/field.html" with field=form.day wide=True %}
+          {% include "includes/field.html" with field=form.description wide=True %}
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-main" type="submit">Record</button>
+        </div>
+      </form>
+    {% else %}
+      <h2>Record what you spent</h2>
+      <p class="muted">Write it down as soon as you pay, so the office knows what is left.</p>
+      <form class="form" method="post" novalidate>
+        {% csrf_token %}
+        <div class="form-grid">
+          {% include "includes/field.html" with field=form.amount %}
+          {% include "includes/field.html" with field=form.currency %}
+          {% include "includes/field.html" with field=form.day wide=True %}
+          {% include "includes/field.html" with field=form.description wide=True %}
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-main" type="submit">{% icon "add" %} Record</button>
+        </div>
+      </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

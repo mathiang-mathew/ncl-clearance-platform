@@ -54,6 +54,9 @@
           {% icon "account_balance" %} Bank accounts
         </a>
       {% endif %}
+      <a href="{% url 'money:field_ledger' %}" {% if here == 'money:field_ledger' %}class="here" aria-current="page"{% endif %}>
+        {% icon "wallet" %} Field ledger
+      </a>
 
       <p class="nav-label">Team</p>
       <a href="{% url 'team:announcements' %}" {% if here == 'team:announcements' %}class="here" aria-current="page"{% endif %}>
