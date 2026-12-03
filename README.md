@@ -10,17 +10,18 @@ Owned by National Carrier Logistics Ltd. Built by Junub Webbers.
 
 ## Where we are
 
-The platform is built in phases. Phase 1 is done.
+The platform is built in phases. We build whatever does not depend on
+National Carrier Logistics' paper record book first, then the truck records once we have seen it.
 
 | Phase | What it covers | Status |
 | --- | --- | --- |
 | 1. Foundation | Company sign-up and approval, sign in, roles, staff invitations, company details and logo | Done |
-| 2. Business Book | One record per clearance operation, charges in SSP and USD, payments, balances, reports | Next |
+| 2. Business Book | Customers and the charge list (done). One record per truck, payments, balances and reports (waiting for the record book) | Started |
 | 3. Documents and bonds | Documents per truck, phone photos and scans, bonds register | Planned |
 | 4. Money | Cash ledger with daily closing, bank accounts, field ledger | Planned |
-| 5. Manager tools | Dashboard figures, announcements, staff debt and leave requests | Planned |
+| 5. Manager tools | Announcements, leave requests and staff debts (done). Dashboard figures (need the Business Book) | Started |
 | 6. Customer portal | Consignment owners follow their trucks and upload documents | Planned |
-| 7. Pilot and billing | National Carrier Logistics runs real trucks on it, then other agencies join and pay the monthly fee | Planned |
+| 7. Pilot and billing | Monthly fee and receipts (done). Server, domain, training, then real trucks and other agencies | Started |
 
 ## Monthly fee
 
@@ -28,23 +29,36 @@ Each agency pays **$20 a month**, one fee for the whole agency however many
 staff it has. National Carrier Logistics' own workspace is free.
 
 Agencies pay by bank transfer or mobile money, so the platform does not charge
-anyone automatically. The platform admin handles it by hand in `/admin/`:
+anyone automatically. The platform admin handles it in `/admin/`:
 
-- **Fee not paid**: tick the agency and choose "Pause access". Its staff are locked
-  out, its managers get an email, and its records stay safe.
-- **Fee paid**: tick the agency and choose "Approve, or restore access after payment".
-  Its managers get an email and everything is as they left it.
+1. **A new agency is approved.** It gets free days (30 unless `FREE_DAYS_FOR_NEW_AGENCIES`
+   says otherwise). Its "paid until" date is the last free day.
+2. **The agency pays.** Open **Payments**, press **Add payment**, pick the agency and fill in
+   the amount, months and reference. Its "paid until" date moves forward and its managers
+   get an emailed receipt. Managers see all their receipts on the **Monthly fee** page.
+3. **Reminders.** `python manage.py send_fee_reminders` emails agencies 3 days before the fee
+   is due and on the first day it is late. On the server it will run every morning.
+4. **The fee is late.** Agencies keep access for 7 grace days. In **Companies**, the
+   **By monthly fee** filter shows who is late and who is ready to pause.
+5. **Pausing.** Tick the agency and choose "Pause access". Its staff are locked out, its
+   managers get an email, and its records stay safe.
+6. **Restoring.** Once paid, tick it and choose "Approve, or restore access after payment".
 
-Phase 7 adds a record of each payment, a "paid until" date per agency, and a list
-of who is overdue, so the admin knows whom to pause without keeping track on paper.
+A late payment counts from the day it is paid, so an agency never pays for days after
+its fee ran out. To show agencies how to pay (your bank account or mobile money number),
+set `FEE_PAYMENT_DETAILS` in `.env`.
 
 ## Who uses it
 
 - **Platform admin** (us): approves new companies and name changes, and pauses or
   restores agencies when the monthly fee is late or paid, at `/admin/`.
-- **Manager**: runs their company's workspace, invites staff and sets roles.
-- **Field officer**: will record truck operations and documents at the border.
-- **Finance officer**: will handle cash, bank accounts and payments.
+- **Manager**: runs their company's workspace, invites staff, posts announcements and
+  decides on leave and debt requests.
+- **Field officer**: adds customers, asks for leave and debts, and will record trucks and
+  documents at the border.
+- **Finance officer**: keeps the charge list, and will handle cash, bank accounts and payments.
+
+Everyone sees the announcements, the customers and the charge list.
 
 ## Run it on your laptop
 
@@ -85,7 +99,7 @@ Then open http://localhost:8000.
 
 1. Go to http://localhost:8000/register/ and register a company. You land on the "waiting for approval" page.
 2. In another browser (or a private window), sign in at http://localhost:8000/admin/ as the platform admin.
-3. Open **Companies**, tick the new company, choose **Approve selected companies** and press **Go**.
+3. Open **Companies**, tick the new company, choose **Approve, or restore access after payment** and press **Go**.
 4. Back in the first browser, refresh. The workspace opens.
 5. Open **Staff** and invite someone. On your laptop the email prints in the terminal where `runserver` is running. Copy the link from there, or from the box on the Staff page, and open it in a private window to join as that person.
 
@@ -95,7 +109,10 @@ Then open http://localhost:8000.
 python manage.py test
 ```
 
-The tests cover signing up, approval, invitations (used, expired, replaced and cancelled links), roles, and checks that one company can never reach another company's staff or invitations.
+The tests cover signing up, approval, invitations, roles, pausing and restoring access,
+the monthly fee (paid until dates, receipts, reminders), announcements, leave and debt
+requests, customers and charges, and checks that one company can never reach another
+company's records.
 
 ## How the code is organised
 
@@ -110,6 +127,10 @@ accounts/        Companies, users, roles, invitations and their pages
   admin.py         The platform admin screens
   tests.py         Automatic checks for all of the above
 workspace/       The first page after signing in
+billing/         The monthly fee: payments, paid until dates, reminders
+  fees.py          The fee rules in one place
+book/            The Business Book: customers and the charge list for now
+team/            Announcements, leave requests and staff debts
 templates/       The HTML for every page
 static/          CSS, JavaScript, fonts and icons
 ```
@@ -151,6 +172,7 @@ When we deploy, the server needs:
 - Email settings (`EMAIL_HOST` and the rest), so invitations and password links are really sent
 - Gunicorn to run Django, with Nginx in front serving `/static/` and `/media/`
 - `python manage.py collectstatic` after every update
+- A daily job (cron) that runs `python manage.py send_fee_reminders` every morning
 
 ## Credits
 
