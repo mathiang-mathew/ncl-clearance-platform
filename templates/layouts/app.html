@@ -37,6 +37,14 @@
         {% icon "space_dashboard" %} Workspace
       </a>
 
+      <p class="nav-label">Business</p>
+      <a href="{% url 'book:customers' %}" {% if here == 'book:customers' or here == 'book:edit_customer' %}class="here" aria-current="page"{% endif %}>
+        {% icon "contacts" %} Customers
+      </a>
+      <a href="{% url 'book:charges' %}" {% if here == 'book:charges' or here == 'book:edit_charge' %}class="here" aria-current="page"{% endif %}>
+        {% icon "request_quote" %} Charges
+      </a>
+
       <p class="nav-label">Team</p>
       <a href="{% url 'team:announcements' %}" {% if here == 'team:announcements' %}class="here" aria-current="page"{% endif %}>
         {% icon "campaign" %} Announcements

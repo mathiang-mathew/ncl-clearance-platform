@@ -1,0 +1,55 @@
+{% extends "layouts/app.html" %}
+{% load icons %}
+
+{% block title %}{{ customer.name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="back-link" href="{% url 'book:customers' %}">Customers</a>
+    <h1>{{ customer.name }}</h1>
+    <p>Added {{ customer.created_at|date:"j F Y" }}{% if customer.created_by %} by {{ customer.created_by.full_name }}{% endif %}.</p>
+  </div>
+  {% if not customer.is_active %}<span class="tag red">Switched off</span>{% endif %}
+</div>
+
+<div class="columns">
+  <section class="panel">
+    <h2>Details</h2>
+    <form class="form" method="post" novalidate>
+      {% csrf_token %}
+      {% include "includes/field.html" with field=form.name %}
+      <div class="form-grid">
+        {% include "includes/field.html" with field=form.phone %}
+        {% include "includes/field.html" with field=form.town %}
+        {% include "includes/field.html" with field=form.email wide=True %}
+        {% include "includes/field.html" with field=form.notes wide=True %}
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-main" type="submit">Save customer</button>
+        <a class="btn btn-plain" href="{% url 'book:customers' %}">Cancel</a>
+      </div>
+    </form>
+  </section>
+
+  {% if request.user.is_manager %}
+    <section class="panel paper">
+      {% if customer.is_active %}
+        <h2>Stop using this customer</h2>
+        <p class="muted">Switching a customer off hides them from new trucks. Their old records stay as they are.</p>
+        <form method="post" action="{% url 'book:switch_customer' customer.pk %}">
+          {% csrf_token %}
+          <button class="btn btn-danger" type="submit">Switch off</button>
+        </form>
+      {% else %}
+        <h2>Use this customer again</h2>
+        <p class="muted">They will show up again when you record new trucks.</p>
+        <form method="post" action="{% url 'book:switch_customer' customer.pk %}">
+          {% csrf_token %}
+          <button class="btn btn-plain" type="submit">Switch on</button>
+        </form>
+      {% endif %}
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

@@ -507,6 +507,7 @@ img {
   position: sticky;
   top: 0;
   height: 100vh;
+  overflow-y: auto; /* on short screens the menu scrolls instead of cutting off Sign out */
   display: flex;
   flex-direction: column;
   background: var(--deep);
@@ -739,6 +740,10 @@ img {
 
 .panel > p.muted {
   margin-bottom: 18px;
+}
+
+.panel h2 + .form {
+  margin-top: 16px;
 }
 
 
@@ -990,6 +995,45 @@ td .muted {
   margin-left: auto;
   font-weight: 600;
   white-space: nowrap;
+}
+
+
+/* ---------- Lists with search and pages ---------- */
+
+.search-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.search-bar input {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  font: 16px var(--body);
+}
+
+.pager {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 16px;
+  color: var(--muted);
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.back-link::before {
+  content: "\2039\00a0";
 }
 
 

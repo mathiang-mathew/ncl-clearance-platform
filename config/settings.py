@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "workspace",
     "billing",
     "team",
+    "book",
 ]
 
 MIDDLEWARE = [

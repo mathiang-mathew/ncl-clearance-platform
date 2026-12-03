@@ -1,0 +1,52 @@
+{% extends "layouts/app.html" %}
+{% load icons %}
+
+{% block title %}{{ charge.name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="back-link" href="{% url 'book:charges' %}">Charges</a>
+    <h1>{{ charge.name }}</h1>
+  </div>
+  {% if not charge.is_active %}<span class="tag red">Switched off</span>{% endif %}
+</div>
+
+<div class="columns">
+  <section class="panel">
+    <h2>Details</h2>
+    <p class="muted">A new amount applies to trucks you record from now on.</p>
+    <form class="form" method="post" novalidate>
+      {% csrf_token %}
+      {% include "includes/field.html" with field=form.name %}
+      {% include "includes/field.html" with field=form.currency %}
+      {% include "includes/field.html" with field=form.usual_amount %}
+      {% include "includes/field.html" with field=form.notes %}
+      <div class="form-actions">
+        <button class="btn btn-main" type="submit">Save charge</button>
+        <a class="btn btn-plain" href="{% url 'book:charges' %}">Cancel</a>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel paper">
+    {% if charge.is_active %}
+      <h2>Stop using this charge</h2>
+      <p class="muted">It will not be offered for new trucks. Old records keep it as it was.</p>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="switch">
+        <button class="btn btn-danger" type="submit">Switch off</button>
+      </form>
+    {% else %}
+      <h2>Use this charge again</h2>
+      <p class="muted">It will be offered for new trucks again.</p>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="switch">
+        <button class="btn btn-plain" type="submit">Switch on</button>
+      </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

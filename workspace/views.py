@@ -41,6 +41,12 @@ def home(request):
                 "url_name": "accounts:company",
             },
             {
+                "title": "Write down your charges",
+                "detail": "List each fee you collect for a truck, in SSP or USD.",
+                "done": company.charges.exists(),
+                "url_name": "book:charges",
+            },
+            {
                 "title": "Invite your field and finance officers",
                 "detail": "Each person gets their own sign in and only sees what their role needs.",
                 "done": team.count() > 1 or len(open_invites) > 0,

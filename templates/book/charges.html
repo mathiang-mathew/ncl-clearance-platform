@@ -1,0 +1,69 @@
+{% extends "layouts/app.html" %}
+{% load icons %}
+
+{% block title %}Charges{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Charges</h1>
+    <p>What {{ request.user.company.name }} collects for each truck, with the usual amounts. When you record a truck, you will pick its charges from this list.</p>
+  </div>
+</div>
+
+<div class="columns">
+  <section>
+    {% if charges %}
+      <div class="table-wrap">
+        <table class="stack">
+          <thead><tr><th>Charge</th><th>Usual amount</th>{% if can_manage %}<th><span class="visually-hidden">Actions</span></th>{% endif %}</tr></thead>
+          <tbody>
+            {% for charge in charges %}
+              <tr class="{% if not charge.is_active %}row-off{% endif %}">
+                <td>
+                  <strong>{{ charge.name }}</strong>
+                  {% if charge.notes or not charge.is_active %}
+                    <span class="muted">{{ charge.notes }}{% if not charge.is_active %}{% if charge.notes %}. {% endif %}Switched off{% endif %}</span>
+                  {% endif %}
+                </td>
+                <td class="number">{% if charge.usual_amount is None %}<span class="muted">Changes per truck, {{ charge.currency }}</span>{% else %}{{ charge.amount_display }}{% endif %}</td>
+                {% if can_manage %}
+                  <td>
+                    <div class="row-actions">
+                      <a class="btn btn-plain btn-small" href="{% url 'book:edit_charge' charge.pk %}">{% icon "edit" %} Edit</a>
+                    </div>
+                  </td>
+                {% endif %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty">No charges yet.{% if can_manage %} Add each fee you collect for a truck, in SSP or USD.{% else %} A manager or finance officer adds them.{% endif %}</p>
+    {% endif %}
+  </section>
+
+  {% if can_manage %}
+    <section class="panel">
+      <h2>Add a charge</h2>
+      <p class="muted">Only managers and finance officers can change this list.</p>
+      <form class="form" method="post" novalidate>
+        {% csrf_token %}
+        {% include "includes/field.html" with field=form.name %}
+        {% include "includes/field.html" with field=form.currency %}
+        {% include "includes/field.html" with field=form.usual_amount %}
+        {% include "includes/field.html" with field=form.notes %}
+        <div class="form-actions">
+          <button class="btn btn-main" type="submit">{% icon "add" %} Add charge</button>
+        </div>
+      </form>
+    </section>
+  {% else %}
+    <section class="panel paper">
+      <h2>Need a change?</h2>
+      <p class="muted">Ask a manager or finance officer. They keep this list up to date.</p>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}
