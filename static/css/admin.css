@@ -179,33 +179,34 @@ textarea:focus-visible {
   outline-offset: 2px;
 }
 
-/* Django's green "Add" and yellow "Change" icons, redrawn in brand navy */
-.addlink {
+/* Django's green "Add" and yellow "Change" icons in the app lists, redrawn in brand navy.
+   The "Add company" button at the top keeps Django's own white icon. */
+.module .addlink {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill='%2325326c' d='M6 2h2v4h4v2H8v4H6V8H2V6h4z'/%3E%3C/svg%3E");
 }
 
-.changelink,
-.inlinechangelink {
+.module .changelink,
+.module .inlinechangelink {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill='%2325326c' d='M2 10.2V12h1.8l6.1-6.1-1.8-1.8L2 10.2zm9.6-5.6c.2-.2.2-.5 0-.7l-1.5-1.5c-.2-.2-.5-.2-.7 0L8.6 3.2l1.8 1.8 1.2-.4z'/%3E%3C/svg%3E");
 }
 
 /* On the dark theme the same icons are cyan, so they stay visible */
-html[data-theme="dark"] .addlink {
+html[data-theme="dark"] .module .addlink {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill='%231fb9dc' d='M6 2h2v4h4v2H8v4H6V8H2V6h4z'/%3E%3C/svg%3E");
 }
 
-html[data-theme="dark"] .changelink,
-html[data-theme="dark"] .inlinechangelink {
+html[data-theme="dark"] .module .changelink,
+html[data-theme="dark"] .module .inlinechangelink {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill='%231fb9dc' d='M2 10.2V12h1.8l6.1-6.1-1.8-1.8L2 10.2zm9.6-5.6c.2-.2.2-.5 0-.7l-1.5-1.5c-.2-.2-.5-.2-.7 0L8.6 3.2l1.8 1.8 1.2-.4z'/%3E%3C/svg%3E");
 }
 
 @media (prefers-color-scheme: dark) {
-  html:not([data-theme="light"]) .addlink {
+  html:not([data-theme="light"]) .module .addlink {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill='%231fb9dc' d='M6 2h2v4h4v2H8v4H6V8H2V6h4z'/%3E%3C/svg%3E");
   }
 
-  html:not([data-theme="light"]) .changelink,
-  html:not([data-theme="light"]) .inlinechangelink {
+  html:not([data-theme="light"]) .module .changelink,
+  html:not([data-theme="light"]) .module .inlinechangelink {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill='%231fb9dc' d='M2 10.2V12h1.8l6.1-6.1-1.8-1.8L2 10.2zm9.6-5.6c.2-.2.2-.5 0-.7l-1.5-1.5c-.2-.2-.5-.2-.7 0L8.6 3.2l1.8 1.8 1.2-.4z'/%3E%3C/svg%3E");
   }
 }
