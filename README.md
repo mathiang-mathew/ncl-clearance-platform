@@ -200,5 +200,5 @@ When we deploy, the server needs:
 ## Credits
 
 - Logo and colours: National Carrier Logistics Ltd (`static/img/brand/`, `static/css/brand.css`)
-- Fonts: Barlow by Jeremy Tribby, SIL Open Font License (`static/fonts/OFL-LICENSE.txt`)
+- Font: Poppins by Indian Type Foundry, SIL Open Font License (`static/fonts/OFL-LICENSE.txt`)
 - Icons: Material Symbols by Google, Apache License 2.0 (`static/icons/LICENSE.txt`)

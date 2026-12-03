@@ -101,7 +101,7 @@
       </div>
       <form method="post" action="{% url 'accounts:logout' %}">
         {% csrf_token %}
-        <button type="submit">{% icon "logout" %} <span class="nav-text">Sign out</span></button>
+        <button type="submit" title="Sign out">{% icon "logout" %} <span class="nav-text">Sign out</span></button>
       </form>
     </div>
   </aside>

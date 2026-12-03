@@ -10,52 +10,31 @@
 /* ---------- Fonts, saved in static/fonts ---------- */
 
 @font-face {
-  font-family: "Barlow";
+  font-family: "Poppins";
   font-weight: 400;
   font-display: swap;
-  src: url("../fonts/barlow-latin-400-normal.woff2") format("woff2");
+  src: url("../fonts/poppins-latin-400-normal.woff2") format("woff2");
 }
 
 @font-face {
-  font-family: "Barlow";
+  font-family: "Poppins";
   font-weight: 500;
   font-display: swap;
-  src: url("../fonts/barlow-latin-500-normal.woff2") format("woff2");
+  src: url("../fonts/poppins-latin-500-normal.woff2") format("woff2");
 }
 
 @font-face {
-  font-family: "Barlow";
+  font-family: "Poppins";
   font-weight: 600;
   font-display: swap;
-  src: url("../fonts/barlow-latin-600-normal.woff2") format("woff2");
+  src: url("../fonts/poppins-latin-600-normal.woff2") format("woff2");
 }
 
 @font-face {
-  font-family: "Barlow";
+  font-family: "Poppins";
   font-weight: 700;
   font-display: swap;
-  src: url("../fonts/barlow-latin-700-normal.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "Barlow Semi Condensed";
-  font-weight: 600;
-  font-display: swap;
-  src: url("../fonts/barlow-semi-condensed-latin-600-normal.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "Barlow Semi Condensed";
-  font-weight: 700;
-  font-display: swap;
-  src: url("../fonts/barlow-semi-condensed-latin-700-normal.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "Barlow Condensed";
-  font-weight: 700;
-  font-display: swap;
-  src: url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");
+  src: url("../fonts/poppins-latin-700-normal.woff2") format("woff2");
 }
 
 :root {
@@ -74,9 +53,9 @@
   --green: #047857;
   --green-soft: #e6f6ee;
 
-  --heading: "Barlow Semi Condensed", "Arial Narrow", sans-serif;
-  --body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --plate-font: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --heading: "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --body: "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --plate-font: "Poppins", system-ui, sans-serif;
 
   --radius: 8px;
 }
@@ -93,7 +72,7 @@ body {
   margin: 0;
   background: var(--white);
   color: var(--ink);
-  font: 16px/1.55 var(--body);
+  font: 15px/1.6 var(--body);
 }
 
 h1,
@@ -101,20 +80,21 @@ h2,
 h3 {
   margin: 0;
   font-family: var(--heading);
-  font-weight: 700;
-  line-height: 1.15;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
 }
 
 h1 {
-  font-size: 30px;
+  font-size: 27px;
 }
 
 h2 {
-  font-size: 21px;
+  font-size: 19px;
 }
 
 h3 {
-  font-size: 17px;
+  font-size: 16px;
 }
 
 p {
@@ -173,8 +153,8 @@ img {
   border: 2px solid var(--deep);
   border-radius: 5px;
   box-shadow: 0 0 0 2px var(--accent);
-  font: 700 18px/1 var(--plate-font);
-  letter-spacing: 0.06em;
+  font: 600 15px/1 var(--plate-font);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
   text-decoration: none;
@@ -185,7 +165,7 @@ img {
   border-width: 3px;
   border-radius: 7px;
   box-shadow: 0 0 0 3px var(--accent);
-  font-size: 30px;
+  font-size: 24px;
 }
 
 
@@ -1527,8 +1507,19 @@ td .muted {
     white-space: nowrap;
   }
 
+  /* Just the Sign out icon here, so the name beside it has room */
   .rail-bottom button {
+    flex: none;
     width: auto;
+    padding: 9px;
+  }
+
+  .rail-bottom .nav-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
     white-space: nowrap;
   }
 }

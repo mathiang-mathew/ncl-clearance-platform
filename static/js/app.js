@@ -17,7 +17,7 @@ const collapseButton = document.querySelector(".collapse-button");
 
 if (collapseButton) {
   const page = document.documentElement;
-  const menuItems = document.querySelectorAll(".nav a, .rail-bottom button");
+  const menuItems = document.querySelectorAll(".nav a");
 
   function showMenu(small) {
     page.classList.toggle("menu-small", small);
