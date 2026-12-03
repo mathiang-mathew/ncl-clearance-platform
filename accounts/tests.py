@@ -268,6 +268,49 @@ class SeparateCompaniesTests(TestCase):
         self.assertEqual(self.ncl_officer.role, User.FIELD_OFFICER)
 
 
+class PausedAccessTests(TestCase):
+    """When an agency has not paid, the platform admin pauses it. Its records must stay safe."""
+
+    def setUp(self):
+        self.company = make_company("Late Payer Ltd")
+        self.company.approved_at = timezone.now() - timedelta(days=60)
+        self.company.save()
+        self.first_approved = self.company.approved_at
+        self.manager = make_user(self.company)
+        self.client.force_login(self.manager)
+
+    def run_action(self, action):
+        request = RequestFactory().post("/admin/")
+        request.session = {}
+        request._messages = FallbackStorage(request)
+        getattr(CompanyAdmin(Company, AdminSite()), action)(request, Company.objects.all())
+        self.company.refresh_from_db()
+
+    def test_pausing_locks_the_workspace_and_emails_the_manager(self):
+        self.run_action("suspend_companies")
+
+        self.assertEqual(self.company.status, Company.SUSPENDED)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("paused", mail.outbox[0].subject)
+
+        response = self.client.get(reverse("workspace:home"))
+        self.assertRedirects(response, reverse("accounts:waiting"))
+        response = self.client.get(reverse("accounts:waiting"))
+        self.assertContains(response, "Access is paused for Late Payer Ltd")
+        self.assertContains(response, "Your records are safe")
+
+    def test_restoring_sends_a_restored_email_not_a_new_approval(self):
+        self.run_action("suspend_companies")
+        mail.outbox.clear()
+        self.run_action("approve_companies")
+
+        self.assertTrue(self.company.is_approved)
+        self.assertEqual(self.company.approved_at, self.first_approved)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("restored", mail.outbox[0].subject)
+        self.assertEqual(self.client.get(reverse("workspace:home")).status_code, 200)
+
+
 class BrandingTests(TestCase):
     """A rebrand should only need new settings, images and colours, not template edits."""
 

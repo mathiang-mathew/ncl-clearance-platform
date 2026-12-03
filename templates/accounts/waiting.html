@@ -1,12 +1,20 @@
 {% extends "layouts/entry.html" %}
 {% load icons %}
 
-{% block title %}Waiting for approval{% endblock %}
+{% block title %}{% if company.status == "suspended" %}Access paused{% else %}Waiting for approval{% endif %}{% endblock %}
 
 {% block content %}
 {% if company.status == "suspended" %}
-  <h1>{{ company.name }} is suspended</h1>
-  <p class="lead">Your company cannot use the workspace right now. Contact the platform team to find out why and what to do next.</p>
+  <h1>Access is paused for {{ company.name }}</h1>
+  <p class="lead">This usually means the monthly fee is due. Contact {{ platform_owner }} to pay or to ask about it.</p>
+
+  <div class="status-line">
+    {% icon "lock" %}
+    <div>
+      <strong>Your records are safe</strong>
+      <p class="muted">Nothing has been deleted. Everything will be here as you left it once access is restored.</p>
+    </div>
+  </div>
 {% else %}
   <h1>Your company is waiting for approval</h1>
   <p class="lead">Thank you for registering {{ company.name }}. We check every new company before it can use the platform. You will get an email at {{ request.user.email }} as soon as you are approved.</p>

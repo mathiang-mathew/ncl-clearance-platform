@@ -1,7 +1,8 @@
 """
 The platform admin screens at /admin/.
-This is where we (the people running the platform) approve new companies
-and name changes. Agency staff never see these pages.
+This is where we (the people running the platform) approve new companies,
+pause or restore access when the monthly fee is late or paid, and approve
+name changes. Agency staff never see these pages.
 """
 
 from django.contrib import admin
@@ -10,7 +11,12 @@ from django.contrib.auth.forms import UserChangeForm, UserCreationForm
 from django.urls import reverse
 from django.utils import timezone
 
-from .emails import send_company_approved_email, send_name_change_email
+from .emails import (
+    send_access_paused_email,
+    send_access_restored_email,
+    send_company_approved_email,
+    send_name_change_email,
+)
 from .models import Company, Invitation, User
 
 
@@ -35,22 +41,38 @@ class CompanyAdmin(admin.ModelAdmin):
     readonly_fields = ["created_at", "approved_at"]
     actions = ["approve_companies", "suspend_companies", "approve_name_change", "reject_name_change"]
 
-    @admin.action(description="Approve selected companies")
+    @admin.action(description="Approve, or restore access after payment")
     def approve_companies(self, request, queryset):
         login_link = request.build_absolute_uri(reverse("accounts:login"))
         count = 0
         for company in queryset.exclude(status=Company.APPROVED):
+            was_paused = company.status == Company.SUSPENDED
             company.status = Company.APPROVED
-            company.approved_at = timezone.now()
+            # Keep the first approval date. Restoring access is not a new approval.
+            if company.approved_at is None:
+                company.approved_at = timezone.now()
             company.save()
-            send_company_approved_email(company, login_link)
-            count += 1
-        self.message_user(request, f"Approved {count} company(ies). Their managers were emailed.")
 
-    @admin.action(description="Suspend selected companies")
+            if was_paused:
+                send_access_restored_email(company, login_link)
+            else:
+                send_company_approved_email(company, login_link)
+            count += 1
+        self.message_user(request, f"Opened the workspace for {count} company(ies). Their managers were emailed.")
+
+    @admin.action(description="Pause access (for example, fee not paid)")
     def suspend_companies(self, request, queryset):
-        count = queryset.update(status=Company.SUSPENDED)
-        self.message_user(request, f"Suspended {count} company(ies). Their staff can no longer open the workspace.")
+        count = 0
+        for company in queryset.exclude(status=Company.SUSPENDED):
+            company.status = Company.SUSPENDED
+            company.save()
+            send_access_paused_email(company)
+            count += 1
+        self.message_user(
+            request,
+            f"Paused access for {count} company(ies). Their staff cannot open the workspace, "
+            f"their records stay safe, and their managers were emailed.",
+        )
 
     @admin.action(description="Approve requested name change")
     def approve_name_change(self, request, queryset):

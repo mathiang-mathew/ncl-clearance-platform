@@ -33,6 +33,37 @@ def send_company_approved_email(company, login_link):
     send_mail(subject, message, None, emails)
 
 
+def send_access_paused_email(company):
+    """Sent when the platform admin pauses an agency, usually because the monthly fee is due."""
+    emails = [user.email for user in company.managers()]
+    if not emails:
+        return
+    subject = f"Access to {settings.PLATFORM_NAME} is paused for {company.name}"
+    message = (
+        f"Hello,\n\n"
+        f"Access to {settings.PLATFORM_NAME} has been paused for {company.name}. "
+        f"This usually means the monthly fee is due.\n\n"
+        f"Your records are safe. Nothing has been deleted, and your staff can use the workspace again "
+        f"as soon as access is restored.\n\n"
+        f"Please contact {settings.PLATFORM_OWNER} to pay or to ask about this.\n"
+    )
+    send_mail(subject, message, None, emails)
+
+
+def send_access_restored_email(company, login_link):
+    emails = [user.email for user in company.managers()]
+    if not emails:
+        return
+    subject = f"Access to {settings.PLATFORM_NAME} is restored for {company.name}"
+    message = (
+        f"Hello,\n\n"
+        f"Thank you. {company.name} can use {settings.PLATFORM_NAME} again, "
+        f"with all your records as you left them:\n"
+        f"{login_link}\n"
+    )
+    send_mail(subject, message, None, emails)
+
+
 def send_name_change_email(company, old_name, login_link):
     emails = [user.email for user in company.managers()]
     if not emails:
