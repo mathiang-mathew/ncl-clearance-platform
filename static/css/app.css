@@ -190,11 +190,45 @@ img {
 }
 
 .plate-large {
-  padding: 8px 20px;
+  padding: 6px 16px;
   border-width: 3px;
-  border-radius: 8px;
-  box-shadow: 0 0 0 4px var(--cyan);
-  font-size: 44px;
+  border-radius: 7px;
+  box-shadow: 0 0 0 3px var(--cyan);
+  font-size: 30px;
+}
+
+
+/* ---------- NCL logo with the platform plate ---------- */
+
+/* On computers the logo sits above the plate. On phones they sit side by side. */
+.brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.brand img {
+  height: 92px;
+  width: auto;
+}
+
+.brand .plate {
+  font-size: 15px;
+  padding: 3px 8px;
+}
+
+.entry-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.entry-brand img {
+  width: 260px;
+  height: auto;
 }
 
 
@@ -951,8 +985,17 @@ td strong {
     gap: 18px;
   }
 
+  .entry-brand {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .entry-brand img {
+    width: 150px;
+  }
+
   .entry-side .plate-large {
-    font-size: 30px;
+    font-size: 22px;
   }
 
   .entry-side .about {
@@ -983,7 +1026,16 @@ td strong {
   }
 
   .rail-top {
-    padding: 12px 16px;
+    padding: 10px 16px;
+  }
+
+  .brand {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .brand img {
+    height: 46px;
   }
 
   .menu-button {

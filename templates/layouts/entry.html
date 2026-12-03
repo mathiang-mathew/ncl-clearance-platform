@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% comment %}
   Layout for pages before the workspace: sign in, register, invitations, passwords.
@@ -8,8 +9,9 @@
 {% block body %}
 <div class="entry">
   <aside class="entry-side">
-    <div>
-      <span class="plate plate-large">{{ platform_name }}</span>
+    <div class="entry-brand">
+      <img src="{% static 'img/ncl-logo-white.png' %}" alt="National Carrier Logistics" width="320" height="240">
+      <span class="plate plate-large">Clearance</span>
     </div>
     <p class="about">Truck records, border charges, documents and cash for clearing agencies at Nimule, kept in one place.</p>
     <p class="small-print">Owned by National Carrier Logistics Ltd</p>

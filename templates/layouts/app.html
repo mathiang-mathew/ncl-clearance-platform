@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load icons %}
+{% load icons static %}
 
 {% comment %}
   Layout for the workspace: the green menu on the left and the page on the right.
@@ -11,7 +11,10 @@
 <div class="app">
   <aside class="rail">
     <div class="rail-top">
-      <a class="plate" href="{% url 'workspace:home' %}">{{ platform_name }}</a>
+      <a class="brand" href="{% url 'workspace:home' %}" aria-label="{{ platform_name }} workspace">
+        <img src="{% static 'img/ncl-logo-white.png' %}" alt="" width="320" height="240">
+        <span class="plate">Clearance</span>
+      </a>
       <button class="menu-button" type="button" aria-expanded="false" aria-label="Menu">
         <span class="when-closed">{% icon "menu" %}</span>
         <span class="when-open">{% icon "close" %}</span>
