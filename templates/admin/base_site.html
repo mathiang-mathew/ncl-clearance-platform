@@ -8,6 +8,18 @@
 
 {% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
 
+{% block dark-mode-vars %}
+  <script>
+    // Light is the default for the admin, even when the computer is set to dark.
+    // This runs once per browser. After that, a choice made with the theme button is kept.
+    if (localStorage.getItem("ncl-light-default") !== "yes") {
+      localStorage.setItem("theme", "light");
+      localStorage.setItem("ncl-light-default", "yes");
+    }
+  </script>
+  {{ block.super }}
+{% endblock %}
+
 {% block extrahead %}
   {{ block.super }}
   <link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}">

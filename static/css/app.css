@@ -61,6 +61,9 @@
 }
 
 :root {
+  /* The platform is light only. This also keeps form boxes and scrollbars light. */
+  color-scheme: light;
+
   --white: #ffffff;
   --tint: #f4f7fb;
   --ink: #111633;
