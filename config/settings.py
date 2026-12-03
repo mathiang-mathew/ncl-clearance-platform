@@ -22,7 +22,7 @@ ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
 
 # Branding. To rebrand the platform:
 #   1. change these three values here (or set them in .env)
-#   2. replace the four image files in static/img/brand/
+#   2. replace the five image files in static/img/brand/
 #   3. change the colours in static/css/brand.css
 PLATFORM_NAME = os.getenv("PLATFORM_NAME", "NCL Clearance")      # page titles and emails
 PLATFORM_PLATE = os.getenv("PLATFORM_PLATE", "Clearance")        # the word on the plate under the logo

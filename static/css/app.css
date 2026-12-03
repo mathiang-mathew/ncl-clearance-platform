@@ -496,11 +496,12 @@ img {
 /* ---------- The workspace layout: menu on the left, work on the right ---------- */
 
 .app {
+  --rail-width: 250px;
   display: grid;
-  grid-template-columns: 250px minmax(0, 1fr);
+  grid-template-columns: var(--rail-width) minmax(0, 1fr);
   min-height: 100vh;
-  /* Paint the menu column green all the way down, even on long pages */
-  background: linear-gradient(to right, var(--deep) 250px, var(--white) 250px);
+  /* Paint the menu column all the way down, even on long pages */
+  background: linear-gradient(to right, var(--deep) var(--rail-width), var(--white) var(--rail-width));
 }
 
 .rail {
@@ -641,6 +642,45 @@ img {
 .rail-bottom button:hover {
   background: rgba(255, 255, 255, 0.07);
   color: var(--white);
+}
+
+/* The bird on its own, for the small menu */
+.brand .brand-mark {
+  display: none;
+}
+
+/* The button that makes the menu smaller. Only on laptops and bigger screens. */
+.collapse-button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: var(--radius);
+  background: none;
+  color: var(--on-deep);
+  cursor: pointer;
+}
+
+.collapse-button:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--white);
+}
+
+.collapse-button .icon {
+  width: 22px;
+  height: 22px;
+}
+
+.collapse-button .when-small,
+.menu-small .collapse-button .when-big {
+  display: none;
+}
+
+.menu-small .collapse-button .when-small {
+  display: block;
 }
 
 .menu-button {
@@ -1314,6 +1354,10 @@ td .muted {
     height: 46px;
   }
 
+  .collapse-button {
+    display: none;
+  }
+
   .menu-button {
     display: grid;
     place-items: center;
@@ -1486,5 +1530,79 @@ td .muted {
   .rail-bottom button {
     width: auto;
     white-space: nowrap;
+  }
+}
+
+
+
+/* ---------- The small menu: icons only ----------
+   Turned on by the button at the top of the menu (see static/js/app.js). */
+
+@media (min-width: 821px) {
+  .menu-small .app {
+    --rail-width: 76px;
+  }
+
+  .menu-small .rail-top {
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 0 12px;
+  }
+
+  .menu-small .brand-logo {
+    display: none;
+  }
+
+  .menu-small .brand-mark {
+    display: block;
+    width: 48px;
+    height: auto;
+  }
+
+  .menu-small .brand .plate,
+  .menu-small .company-chip > div,
+  .menu-small .me {
+    display: none;
+  }
+
+  .menu-small .company-chip {
+    justify-content: center;
+    margin: 0 12px 8px;
+    padding: 6px;
+  }
+
+  /* Hide the words but keep them for screen readers */
+  .menu-small .nav-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .menu-small .nav a,
+  .menu-small .rail-bottom button {
+    justify-content: center;
+    padding: 9px 0;
+  }
+
+  /* Group headings become thin lines between the groups */
+  .menu-small .nav-label {
+    height: 1px;
+    margin: 8px 8px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.14);
+    color: transparent;
+  }
+
+  .menu-small .rail-bottom {
+    display: block;
+    padding: 10px 12px 14px;
+  }
+
+  .menu-small .rail-bottom button {
+    width: 100%;
   }
 }

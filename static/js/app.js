@@ -12,6 +12,42 @@ if (menuButton && rail) {
   });
 }
 
+// Make the side menu smaller, leaving only the icons. The choice is saved in this browser.
+const collapseButton = document.querySelector(".collapse-button");
+
+if (collapseButton) {
+  const page = document.documentElement;
+  const menuItems = document.querySelectorAll(".nav a, .rail-bottom button");
+
+  function showMenu(small) {
+    page.classList.toggle("menu-small", small);
+    const words = small ? "Show the full menu" : "Make the menu smaller";
+    collapseButton.setAttribute("aria-pressed", small);
+    collapseButton.setAttribute("aria-label", words);
+    collapseButton.title = words;
+    // With only icons showing, hovering an icon shows its name
+    menuItems.forEach(function (item) {
+      if (small) {
+        item.title = item.textContent.trim();
+      } else {
+        item.removeAttribute("title");
+      }
+    });
+  }
+
+  showMenu(page.classList.contains("menu-small"));
+
+  collapseButton.addEventListener("click", function () {
+    const small = !page.classList.contains("menu-small");
+    showMenu(small);
+    try {
+      localStorage.setItem("menu-small", small ? "yes" : "no");
+    } catch (error) {
+      // Some private windows block saving. The menu still changes for this page.
+    }
+  });
+}
+
 // Copy buttons: <button data-copy="#some-input">Copy</button>
 document.querySelectorAll("[data-copy]").forEach(function (button) {
   button.addEventListener("click", async function () {

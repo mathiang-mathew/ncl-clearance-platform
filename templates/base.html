@@ -14,6 +14,14 @@
   <link rel="preload" href="{% static 'fonts/barlow-latin-400-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% asset 'css/brand.css' %}">
   <link rel="stylesheet" href="{% asset 'css/app.css' %}">
+  <script>
+    // If the menu was made smaller last time, show it small straight away, so the page does not jump
+    try {
+      if (localStorage.getItem("menu-small") === "yes") {
+        document.documentElement.classList.add("menu-small");
+      }
+    } catch (error) {}
+  </script>
 </head>
 <body>
   {% block body %}{% endblock %}
