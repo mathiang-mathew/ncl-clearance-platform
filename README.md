@@ -20,11 +20,28 @@ The platform is built in phases. Phase 1 is done.
 | 4. Money | Cash ledger with daily closing, bank accounts, field ledger | Planned |
 | 5. Manager tools | Dashboard figures, announcements, staff debt and leave requests | Planned |
 | 6. Customer portal | Consignment owners follow their trucks and upload documents | Planned |
-| 7. Pilot | National Carrier Logistics runs real trucks on it, then other agencies join | Planned |
+| 7. Pilot and billing | National Carrier Logistics runs real trucks on it, then other agencies join and pay the monthly fee | Planned |
+
+## Monthly fee
+
+Each agency pays **$20 a month**, one fee for the whole agency however many
+staff it has. National Carrier Logistics' own workspace is free.
+
+Agencies pay by bank transfer or mobile money, so the platform does not charge
+anyone automatically. The platform admin handles it by hand in `/admin/`:
+
+- **Fee not paid**: tick the agency and choose "Pause access". Its staff are locked
+  out, its managers get an email, and its records stay safe.
+- **Fee paid**: tick the agency and choose "Approve, or restore access after payment".
+  Its managers get an email and everything is as they left it.
+
+Phase 7 adds a record of each payment, a "paid until" date per agency, and a list
+of who is overdue, so the admin knows whom to pause without keeping track on paper.
 
 ## Who uses it
 
-- **Platform admin** (us): approves new companies and name changes at `/admin/`.
+- **Platform admin** (us): approves new companies and name changes, and pauses or
+  restores agencies when the monthly fee is late or paid, at `/admin/`.
 - **Manager**: runs their company's workspace, invites staff and sets roles.
 - **Field officer**: will record truck operations and documents at the border.
 - **Finance officer**: will handle cash, bank accounts and payments.
