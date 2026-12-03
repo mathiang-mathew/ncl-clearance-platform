@@ -1,0 +1,27 @@
+{% extends "layouts/entry.html" %}
+{% load icons %}
+
+{% block title %}Waiting for approval{% endblock %}
+
+{% block content %}
+{% if company.status == "suspended" %}
+  <h1>{{ company.name }} is suspended</h1>
+  <p class="lead">Your company cannot use the workspace right now. Contact the platform team to find out why and what to do next.</p>
+{% else %}
+  <h1>Your company is waiting for approval</h1>
+  <p class="lead">Thank you for registering {{ company.name }}. We check every new company before it can use the platform. You will get an email at {{ request.user.email }} as soon as you are approved.</p>
+
+  <div class="status-line">
+    {% icon "hourglass_empty" %}
+    <div>
+      <strong>Registered {{ company.created_at|date:"j F Y" }}</strong>
+      <p class="muted">Until then, nobody else can see your company.</p>
+    </div>
+  </div>
+{% endif %}
+
+<form class="entry-links" method="post" action="{% url 'accounts:logout' %}">
+  {% csrf_token %}
+  <button class="link-button" type="submit">Sign out</button>
+</form>
+{% endblock %}

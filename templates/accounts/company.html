@@ -1,0 +1,90 @@
+{% extends "layouts/app.html" %}
+{% load icons %}
+
+{% block title %}Company{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ company.name }}</h1>
+    <p>These details and your logo print on the reports you give customers.</p>
+  </div>
+</div>
+
+<div class="columns">
+  <div>
+    <section class="section panel">
+      <h2>Contact details</h2>
+      <p class="muted">Keep these current. Customers use them to reach you.</p>
+      <form class="form" method="post" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="action" value="details">
+        <div class="form-grid">
+          {% include "includes/field.html" with field=details_form.phone %}
+          {% include "includes/field.html" with field=details_form.registration_number %}
+          {% include "includes/field.html" with field=details_form.address wide=True %}
+          {% include "includes/field.html" with field=details_form.email wide=True %}
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-main" type="submit">Save details</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="section panel">
+      <h2>Registered name</h2>
+      {% if company.requested_name %}
+        <div class="status-line">
+          {% icon "schedule" %}
+          <div>
+            <strong>Waiting for approval: {{ company.requested_name }}</strong>
+            <p class="muted">Your current name, {{ company.name }}, stays until the platform team approves the change.</p>
+            <form method="post" style="margin-top: 10px">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="cancel_name">
+              <button class="link-button" type="submit">Withdraw request</button>
+            </form>
+          </div>
+        </div>
+      {% else %}
+        <p class="muted">The registered name must match your company documents, so the platform team checks every change.</p>
+        <form class="form" method="post" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="action" value="name">
+          {% include "includes/field.html" with field=name_form.requested_name %}
+          <div class="form-actions">
+            <button class="btn btn-plain" type="submit">Ask for name change</button>
+          </div>
+        </form>
+      {% endif %}
+    </section>
+  </div>
+
+  <section class="panel">
+    <h2>Logo</h2>
+    <p class="muted">PNG or JPG, under 1 MB. A square logo with a plain background works best.</p>
+    <div class="logo-preview">
+      {% if company.logo %}
+        <img src="{{ company.logo.url }}" alt="{{ company.name }} logo">
+      {% else %}
+        <span class="no-logo">No logo</span>
+      {% endif %}
+      {% if company.logo %}
+        <form method="post" data-confirm="Remove the logo?">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="remove_logo">
+          <button class="btn btn-danger btn-small" type="submit">{% icon "delete" %} Remove</button>
+        </form>
+      {% endif %}
+    </div>
+    <form class="form" method="post" enctype="multipart/form-data" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="logo">
+      {% include "includes/field.html" with field=logo_form.logo %}
+      <div class="form-actions">
+        <button class="btn btn-main" type="submit">{% icon "upload" %} Upload logo</button>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

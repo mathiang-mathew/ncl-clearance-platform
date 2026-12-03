@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load icons %}
+
+{% comment %}
+  Layout for the workspace: the green menu on the left and the page on the right.
+  The menu item for the current page is highlighted by checking the page's url name.
+{% endcomment %}
+
+{% block body %}
+{% with here=request.resolver_match.view_name company=request.user.company %}
+<div class="app">
+  <aside class="rail">
+    <div class="rail-top">
+      <a class="plate" href="{% url 'workspace:home' %}">{{ platform_name }}</a>
+      <button class="menu-button" type="button" aria-expanded="false" aria-label="Menu">
+        <span class="when-closed">{% icon "menu" %}</span>
+        <span class="when-open">{% icon "close" %}</span>
+      </button>
+    </div>
+
+    <div class="company-chip">
+      {% if company.logo %}
+        <img src="{{ company.logo.url }}" alt="">
+      {% else %}
+        <span class="initials">{{ company.name|slice:":2"|upper }}</span>
+      {% endif %}
+      <div>
+        <strong>{{ company.name }}</strong>
+      </div>
+    </div>
+
+    <nav class="nav" aria-label="Main menu">
+      <a href="{% url 'workspace:home' %}" {% if here == 'workspace:home' %}class="here" aria-current="page"{% endif %}>
+        {% icon "space_dashboard" %} Workspace
+      </a>
+      {% if request.user.is_manager %}
+        <a href="{% url 'accounts:staff' %}" {% if here == 'accounts:staff' %}class="here" aria-current="page"{% endif %}>
+          {% icon "group" %} Staff
+        </a>
+        <a href="{% url 'accounts:company' %}" {% if here == 'accounts:company' %}class="here" aria-current="page"{% endif %}>
+          {% icon "apartment" %} Company
+        </a>
+      {% endif %}
+      <a href="{% url 'accounts:my_account' %}" {% if here == 'accounts:my_account' %}class="here" aria-current="page"{% endif %}>
+        {% icon "person" %} My account
+      </a>
+    </nav>
+
+    <div class="rail-bottom">
+      <div class="me">
+        <strong>{{ request.user.full_name }}</strong>
+        <span>{{ request.user.get_role_display }}</span>
+      </div>
+      <form method="post" action="{% url 'accounts:logout' %}">
+        {% csrf_token %}
+        <button type="submit">{% icon "logout" %} Sign out</button>
+      </form>
+    </div>
+  </aside>
+
+  <main class="main">
+    {% include "includes/notices.html" %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% endwith %}
+{% endblock %}

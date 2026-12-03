@@ -1,0 +1,75 @@
+{% extends "layouts/app.html" %}
+{% load icons %}
+
+{% block title %}Workspace{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Good to see you, {{ request.user.get_short_name }}</h1>
+    <p>{{ company.name }}{% if company.address %}, {{ company.address }}{% endif %}</p>
+  </div>
+</div>
+
+{% if request.user.is_manager %}
+  <div class="columns">
+    <section class="section">
+      <div class="section-head">
+        <h2>Set up {{ company.name }}</h2>
+        <p>{% if steps_left %}{{ steps_left }} of {{ setup_steps|length }} left{% else %}All done{% endif %}</p>
+      </div>
+      <ul class="steps">
+        {% for step in setup_steps %}
+          <li class="{% if step.done %}done{% endif %}">
+            {% if step.done %}{% icon "check_circle" %}{% else %}{% icon "radio_button_unchecked" %}{% endif %}
+            <div>
+              <strong>{{ step.title }}</strong>
+              <p>{{ step.detail }}</p>
+            </div>
+            {% if not step.done %}
+              <a class="btn btn-plain btn-small step-action" href="{% url step.url_name %}">Open</a>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>Your team</h2>
+        <a href="{% url 'accounts:staff' %}">Manage staff</a>
+      </div>
+      <div class="facts">
+        {% for label, count in role_counts %}
+          <div><b>{{ count }}</b><span>{{ label }}{{ count|pluralize }}</span></div>
+        {% endfor %}
+      </div>
+      {% if open_invites %}
+        <p class="muted" style="margin-top: 14px">
+          {{ open_invites|length }} invitation{{ open_invites|length|pluralize }} waiting to be accepted.
+        </p>
+      {% endif %}
+    </section>
+  </div>
+{% else %}
+  <section class="section">
+    <div class="section-head">
+      <h2>Your team at {{ company.name }}</h2>
+      <p>Ask a manager if you need access to something.</p>
+    </div>
+    <div class="table-wrap">
+      <table class="stack">
+        <thead><tr><th>Name</th><th>Role</th></tr></thead>
+        <tbody>
+          {% for person in team %}
+            <tr>
+              <td><strong>{{ person.full_name }}</strong></td>
+              <td><span class="tag{% if person.is_manager %} green{% endif %}">{{ person.get_role_display }}</span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

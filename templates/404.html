@@ -1,0 +1,9 @@
+{% extends "layouts/entry.html" %}
+
+{% block title %}Page not found{% endblock %}
+
+{% block content %}
+<h1>We could not find that page</h1>
+<p class="lead">The link may be old, or the record may belong to another company.</p>
+<a class="btn btn-main" href="{% url 'workspace:home' %}">Back to the workspace</a>
+{% endblock %}

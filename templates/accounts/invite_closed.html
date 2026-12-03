@@ -1,0 +1,29 @@
+{% extends "layouts/entry.html" %}
+
+{% block title %}Invitation link{% endblock %}
+
+{% block content %}
+{% if signed_in %}
+  <h1>You are already signed in</h1>
+  <p class="lead">This invitation is for {{ invite.email }}, but this browser is signed in as {{ request.user.email }}. Sign out, then open the link again.</p>
+  <form method="post" action="{% url 'accounts:logout' %}">
+    {% csrf_token %}
+    <button class="btn btn-main" type="submit">Sign out</button>
+  </form>
+{% else %}
+  <h1>This link no longer works</h1>
+  <p class="lead">
+    {% if invite.accepted_at %}
+      It has already been used. If it was you, sign in with your email and password.
+    {% elif invite.cancelled_at %}
+      Your manager cancelled this invitation.
+    {% elif invite %}
+      It expired on {{ invite.expires_at|date:"j F Y" }}.
+    {% else %}
+      It may have been typed wrongly, or replaced by a newer link.
+    {% endif %}
+    Ask your manager to send you a new invitation if you still need one.
+  </p>
+  <a class="btn btn-plain" href="{% url 'accounts:login' %}">Go to sign in</a>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "layouts/app.html" %}
+{% load icons %}
+
+{% block title %}My account{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>My account</h1>
+    <p>You sign in as {{ request.user.email }}. To change your email or role, ask a manager.</p>
+  </div>
+</div>
+
+<div class="columns">
+  <section class="panel">
+    <h2>Your name</h2>
+    <p class="muted">Shown to your team and on the records you create.</p>
+    <form class="form" method="post" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="name">
+      {% include "includes/field.html" with field=name_form.full_name %}
+      <div class="form-actions">
+        <button class="btn btn-main" type="submit">Save name</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h2>Password</h2>
+    <p class="muted">Use something only you know. Do not share it with other staff.</p>
+    <form class="form" method="post" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="password">
+      {% include "includes/form_errors.html" with form=password_form %}
+      {% include "includes/field.html" with field=password_form.old_password %}
+      {% include "includes/field.html" with field=password_form.new_password1 %}
+      {% include "includes/field.html" with field=password_form.new_password2 %}
+      <div class="form-actions">
+        <button class="btn btn-main" type="submit">{% icon "key" %} Change password</button>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

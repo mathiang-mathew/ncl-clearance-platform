@@ -1,0 +1,139 @@
+{% extends "layouts/app.html" %}
+{% load icons %}
+
+{% block title %}Staff{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Staff</h1>
+    <p>Everyone who can sign in to {{ request.user.company.name }}. Each role only sees what it needs.</p>
+  </div>
+</div>
+
+<div class="columns">
+  <div>
+    {% if new_invite_link %}
+      <div class="panel paper section">
+        <h2>Invitation link</h2>
+        <p class="muted">We emailed this link. You can also send it on WhatsApp. It works once and stops after 7 days. This is the only time it is shown.</p>
+        <div class="copy-box">
+          <input id="invite-link" type="text" value="{{ new_invite_link }}" readonly aria-label="Invitation link">
+          <button class="btn btn-plain btn-small" type="button" data-copy="#invite-link">
+            {% icon "content_copy" %}<span class="label">Copy</span>
+          </button>
+        </div>
+      </div>
+    {% endif %}
+
+    <section class="section">
+      <div class="section-head">
+        <h2>People</h2>
+        <p>{{ people|length }} account{{ people|length|pluralize }}</p>
+      </div>
+      <div class="table-wrap">
+        <table class="stack">
+          <thead><tr><th>Name</th><th>Role</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+          <tbody>
+            {% for person in people %}
+              <tr class="{% if not person.is_active %}row-off{% endif %}">
+                <td>
+                  <strong>{{ person.full_name }}{% if person == request.user %} (you){% endif %}</strong>
+                  <span class="muted">{{ person.email }}</span>
+                </td>
+                <td>
+                  {% if person.is_active %}
+                    <span class="tag{% if person.is_manager %} green{% endif %}">{{ person.get_role_display }}</span>
+                  {% else %}
+                    <span class="tag red">Switched off</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if person != request.user %}
+                    <div class="row-actions">
+                      {% if person.is_active %}
+                        <form method="post" action="{% url 'accounts:change_role' person.pk %}">
+                          {% csrf_token %}
+                          <select name="role" aria-label="Role for {{ person.full_name }}">
+                            {% for value, label in role_choices %}
+                              <option value="{{ value }}" {% if person.role == value %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                          </select>
+                          <button class="btn btn-plain btn-small" type="submit">Change</button>
+                        </form>
+                        <form method="post" action="{% url 'accounts:switch_staff' person.pk %}" data-confirm="Switch off {{ person.full_name }}? They will not be able to sign in.">
+                          {% csrf_token %}
+                          <button class="btn btn-danger btn-small" type="submit">Switch off</button>
+                        </form>
+                      {% else %}
+                        <form method="post" action="{% url 'accounts:switch_staff' person.pk %}">
+                          {% csrf_token %}
+                          <button class="btn btn-plain btn-small" type="submit">Switch on</button>
+                        </form>
+                      {% endif %}
+                    </div>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>Invitations not accepted yet</h2>
+      </div>
+      {% if invites %}
+        <div class="table-wrap">
+          <table class="stack">
+            <thead><tr><th>Name</th><th>Role</th><th>Link</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+            <tbody>
+              {% for invite in invites %}
+                <tr>
+                  <td><strong>{{ invite.full_name }}</strong><span class="muted">{{ invite.email }}</span></td>
+                  <td>{{ invite.get_role_display }}</td>
+                  <td>
+                    {% if invite.is_expired %}
+                      <span class="tag red">Expired</span>
+                    {% else %}
+                      <span class="muted">Works until {{ invite.expires_at|date:"j M" }}</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <div class="row-actions">
+                      <form method="post" action="{% url 'accounts:resend_invite' invite.pk %}">
+                        {% csrf_token %}
+                        <button class="btn btn-plain btn-small" type="submit">Send new link</button>
+                      </form>
+                      <form method="post" action="{% url 'accounts:cancel_invite' invite.pk %}" data-confirm="Cancel the invitation for {{ invite.full_name }}?">
+                        {% csrf_token %}
+                        <button class="btn btn-danger btn-small" type="submit">Cancel</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="empty">No invitations waiting. New staff appear in the list above as soon as they set their password.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside class="panel">
+    <h2>Invite someone</h2>
+    <p class="muted">They get an email with a link to set their own password. You never need to know it.</p>
+    <form class="form" method="post" novalidate>
+      {% csrf_token %}
+      {% include "includes/field.html" with field=form.full_name %}
+      {% include "includes/field.html" with field=form.email %}
+      {% include "includes/field.html" with field=form.role %}
+      <button class="btn btn-main" type="submit">{% icon "mail" %} Send invitation</button>
+    </form>
+  </aside>
+</div>
+{% endblock %}

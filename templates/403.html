@@ -1,0 +1,9 @@
+{% extends "layouts/entry.html" %}
+
+{% block title %}No access{% endblock %}
+
+{% block content %}
+<h1>This page is for managers</h1>
+<p class="lead">Your role does not include this page. Ask a manager at your company if you need it.</p>
+<a class="btn btn-main" href="{% url 'workspace:home' %}">Back to the workspace</a>
+{% endblock %}

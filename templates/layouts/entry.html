@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% comment %}
+  Layout for pages before the workspace: sign in, register, invitations, passwords.
+  Green side on the left, the form on the right. On phones the green side sits on top.
+{% endcomment %}
+
+{% block body %}
+<div class="entry">
+  <aside class="entry-side">
+    <div>
+      <span class="plate plate-large">{{ platform_name }}</span>
+    </div>
+    <p class="about">Truck records, border charges, documents and cash for clearing agencies at Nimule, kept in one place.</p>
+    <p class="small-print">Owned by National Carrier Logistics Ltd</p>
+  </aside>
+
+  <main class="entry-main">
+    <div class="entry-box {% block box_class %}{% endblock %}">
+      {% include "includes/notices.html" %}
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+{% endblock %}

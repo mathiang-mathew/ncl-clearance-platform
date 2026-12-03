@@ -1,0 +1,35 @@
+{% extends "layouts/entry.html" %}
+
+{% block title %}Register your company{% endblock %}
+{% block box_class %}wide{% endblock %}
+
+{% block content %}
+<h1>Register your company</h1>
+<p class="lead">We check every new company before it can use the platform. You will be the first manager and can invite your staff once you are approved.</p>
+
+<form class="form" method="post" novalidate>
+  {% csrf_token %}
+  {% include "includes/form_errors.html" %}
+
+  <h2 class="form-part">Company</h2>
+  <div class="form-grid">
+    {% include "includes/field.html" with field=form.company_name wide=True %}
+    {% include "includes/field.html" with field=form.registration_number %}
+    {% include "includes/field.html" with field=form.phone %}
+    {% include "includes/field.html" with field=form.address wide=True %}
+  </div>
+
+  <h2 class="form-part">You, the manager</h2>
+  <div class="form-grid">
+    {% include "includes/field.html" with field=form.full_name %}
+    {% include "includes/field.html" with field=form.email %}
+    {% include "includes/field.html" with field=form.password1 %}
+    {% include "includes/field.html" with field=form.password2 %}
+  </div>
+
+  <div class="form-actions">
+    <button class="btn btn-main" type="submit">Register company</button>
+    <span class="muted">Already registered? <a href="{% url 'accounts:login' %}">Sign in</a></span>
+  </div>
+</form>
+{% endblock %}
