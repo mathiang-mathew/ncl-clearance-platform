@@ -1430,3 +1430,61 @@ td .muted {
     scroll-behavior: auto !important;
   }
 }
+
+
+/* ---------- Short laptop screens ----------
+   With every menu link showing, the side menu is taller than many laptop screens.
+   Here the logo gets smaller and your name sits beside Sign out, so more links fit. */
+
+@media (min-width: 821px) and (max-height: 960px) {
+  .rail-top {
+    padding: 14px 20px 12px;
+  }
+
+  .brand {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand img {
+    height: 50px;
+  }
+
+  .company-chip {
+    margin-bottom: 8px;
+    padding: 6px 10px;
+  }
+
+  .nav a {
+    padding: 6px 12px;
+  }
+
+  .nav-label {
+    margin: 10px 12px 2px;
+  }
+
+  .rail-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px 12px;
+  }
+
+  .me {
+    min-width: 0;
+    padding: 0 0 0 12px;
+  }
+
+  .me strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .rail-bottom button {
+    width: auto;
+    white-space: nowrap;
+  }
+}

@@ -1,5 +1,5 @@
 {% extends "admin/base.html" %}
-{% load i18n static %}
+{% load i18n static assets %}
 
 {% comment %}
   Our version of Django's admin frame: the platform logo in the header,
@@ -27,8 +27,8 @@
 
 {% block extrastyle %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'css/brand.css' %}">
-  <link rel="stylesheet" href="{% static 'css/admin.css' %}">
+  <link rel="stylesheet" href="{% asset 'css/brand.css' %}">
+  <link rel="stylesheet" href="{% asset 'css/admin.css' %}">
 {% endblock %}
 
 {% block branding %}
