@@ -1,5 +1,5 @@
 /*
-  The platform admin pages (/admin/) in National Carrier Logistics colours.
+  The platform admin pages (/admin/) in the brand colours from brand.css.
 
   Django's admin reads its colours from variables like --primary and --header-bg.
   We only change those variables, so Django's own layout keeps working.
@@ -37,115 +37,115 @@
 /* Light theme: same colours as the workspace */
 html[data-theme="light"],
 :root {
-  --primary: #25326c;
-  --secondary: #03075e;
-  --accent: #1fb9dc;
+  --primary: var(--brand);
+  --secondary: var(--deep);
+  --accent: var(--accent);
   --primary-fg: #ffffff;
 
   --body-fg: #111633;
   --body-quiet-color: #565d78;
   --body-medium-color: #3a405c;
-  --body-loud-color: #03075e;
+  --body-loud-color: var(--deep);
 
-  --header-color: #c8cdf2;
+  --header-color: var(--on-deep);
   --header-branding-color: #ffffff;
-  --header-bg: #03075e;
+  --header-bg: var(--deep);
   --header-link-color: #ffffff;
 
-  --breadcrumbs-fg: #c8cdf2;
+  --breadcrumbs-fg: var(--on-deep);
   --breadcrumbs-link-fg: #ffffff;
-  --breadcrumbs-bg: #25326c;
+  --breadcrumbs-bg: var(--brand);
 
-  --link-fg: #25326c;
-  --link-hover-color: #03075e;
-  --link-selected-fg: #03075e;
+  --link-fg: var(--brand);
+  --link-hover-color: var(--deep);
+  --link-selected-fg: var(--deep);
 
   --hairline-color: #dde2ec;
   --border-color: #c3c9d8;
 
   --error-fg: #b42318;
-  --message-success-bg: #e4f6fb;
+  --message-success-bg: var(--soft);
   --message-warning-bg: #fff4d6;
   --message-error-bg: #fcebea;
 
   --darkened-bg: #f4f7fb;
-  --selected-bg: #e4f6fb;
-  --selected-row: #e4f6fb;
+  --selected-bg: var(--soft);
+  --selected-row: var(--soft);
 
   --button-fg: #ffffff;
-  --button-bg: #25326c;
-  --button-hover-bg: #03075e;
-  --default-button-bg: #03075e;
-  --default-button-hover-bg: #25326c;
+  --button-bg: var(--brand);
+  --button-hover-bg: var(--deep);
+  --default-button-bg: var(--deep);
+  --default-button-hover-bg: var(--brand);
   --close-button-bg: #565d78;
   --close-button-hover-bg: #111633;
   --delete-button-bg: #b42318;
   --delete-button-hover-bg: #8f1c13;
 
-  --object-tools-bg: #25326c;
-  --object-tools-hover-bg: #03075e;
+  --object-tools-bg: var(--brand);
+  --object-tools-hover-bg: var(--deep);
 
   --font-family-primary: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 
-/* Dark theme: deep navy instead of Django's grey */
+/* Dark theme: shades of the brand's dark colour instead of Django's grey */
 html[data-theme="dark"] {
-  --primary: #25326c;
+  --primary: var(--brand);
   --primary-fg: #ffffff;
 
   --body-fg: #e8ebf7;
-  --body-bg: #070b33;
-  --body-quiet-color: #a9afe0;
-  --body-medium-color: #c8cdf2;
+  --body-bg: color-mix(in srgb, var(--deep) 55%, black);
+  --body-quiet-color: var(--on-deep-quiet);
+  --body-medium-color: var(--on-deep);
   --body-loud-color: #ffffff;
 
   --breadcrumbs-link-fg: #ffffff;
-  --breadcrumbs-bg: #25326c;
+  --breadcrumbs-bg: var(--brand);
 
-  --link-fg: #4fd0ec;
-  --link-hover-color: #8fe3f5;
-  --link-selected-fg: #4fd0ec;
+  --link-fg: color-mix(in srgb, var(--accent) 80%, white);
+  --link-hover-color: color-mix(in srgb, var(--accent) 50%, white);
+  --link-selected-fg: color-mix(in srgb, var(--accent) 80%, white);
 
-  --hairline-color: #1c2352;
-  --border-color: #2a3266;
+  --hairline-color: color-mix(in srgb, var(--brand) 40%, var(--deep));
+  --border-color: var(--brand);
 
-  --message-success-bg: #123a52;
-  --darkened-bg: #0b1040;
-  --selected-bg: #152163;
-  --selected-row: #152163;
+  --message-success-bg: color-mix(in srgb, var(--accent) 25%, var(--deep));
+  --darkened-bg: color-mix(in srgb, var(--deep) 75%, black);
+  --selected-bg: color-mix(in srgb, var(--brand) 70%, var(--deep));
+  --selected-row: color-mix(in srgb, var(--brand) 70%, var(--deep));
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --primary: #25326c;
+    --primary: var(--brand);
     --primary-fg: #ffffff;
 
     --body-fg: #e8ebf7;
-    --body-bg: #070b33;
-    --body-quiet-color: #a9afe0;
-    --body-medium-color: #c8cdf2;
+    --body-bg: color-mix(in srgb, var(--deep) 55%, black);
+    --body-quiet-color: var(--on-deep-quiet);
+    --body-medium-color: var(--on-deep);
     --body-loud-color: #ffffff;
 
     --breadcrumbs-link-fg: #ffffff;
-    --breadcrumbs-bg: #25326c;
+    --breadcrumbs-bg: var(--brand);
 
-    --link-fg: #4fd0ec;
-    --link-hover-color: #8fe3f5;
-    --link-selected-fg: #4fd0ec;
+    --link-fg: color-mix(in srgb, var(--accent) 80%, white);
+    --link-hover-color: color-mix(in srgb, var(--accent) 50%, white);
+    --link-selected-fg: color-mix(in srgb, var(--accent) 80%, white);
 
-    --hairline-color: #1c2352;
-    --border-color: #2a3266;
+    --hairline-color: color-mix(in srgb, var(--brand) 40%, var(--deep));
+    --border-color: var(--brand);
 
-    --message-success-bg: #123a52;
-    --darkened-bg: #0b1040;
-    --selected-bg: #152163;
-    --selected-row: #152163;
+    --message-success-bg: color-mix(in srgb, var(--accent) 25%, var(--deep));
+    --darkened-bg: color-mix(in srgb, var(--deep) 75%, black);
+    --selected-bg: color-mix(in srgb, var(--brand) 70%, var(--deep));
+    --selected-row: color-mix(in srgb, var(--brand) 70%, var(--deep));
   }
 }
 
 
-/* The header: NCL logo, then the page name */
+/* The header: platform logo, then the page name */
 #site-name a.admin-brand {
   display: flex;
   align-items: center;
@@ -175,38 +175,56 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 3px solid #1fb9dc;
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
-/* Django's green "Add" and yellow "Change" icons in the app lists, redrawn in brand navy.
-   The "Add company" button at the top keeps Django's own white icon. */
-.module .addlink {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill='%2325326c' d='M6 2h2v4h4v2H8v4H6V8H2V6h4z'/%3E%3C/svg%3E");
-}
-
+/*
+  Django's green "Add" and yellow "Change" icons in the app lists, redrawn in the brand colour.
+  The shape comes from a small SVG mask; the colour comes from brand.css.
+  The "Add company" button at the top keeps Django's own white icon.
+*/
+.module .addlink,
 .module .changelink,
 .module .inlinechangelink {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill='%2325326c' d='M2 10.2V12h1.8l6.1-6.1-1.8-1.8L2 10.2zm9.6-5.6c.2-.2.2-.5 0-.7l-1.5-1.5c-.2-.2-.5-.2-.7 0L8.6 3.2l1.8 1.8 1.2-.4z'/%3E%3C/svg%3E");
+  position: relative;
+  background-image: none;
 }
 
-/* On the dark theme the same icons are cyan, so they stay visible */
-html[data-theme="dark"] .module .addlink {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill='%231fb9dc' d='M6 2h2v4h4v2H8v4H6V8H2V6h4z'/%3E%3C/svg%3E");
+.module .addlink::before,
+.module .changelink::before,
+.module .inlinechangelink::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 2px;
+  width: 13px;
+  height: 13px;
+  background-color: var(--brand);
+  -webkit-mask: var(--icon) no-repeat center / contain;
+  mask: var(--icon) no-repeat center / contain;
 }
 
-html[data-theme="dark"] .module .changelink,
-html[data-theme="dark"] .module .inlinechangelink {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill='%231fb9dc' d='M2 10.2V12h1.8l6.1-6.1-1.8-1.8L2 10.2zm9.6-5.6c.2-.2.2-.5 0-.7l-1.5-1.5c-.2-.2-.5-.2-.7 0L8.6 3.2l1.8 1.8 1.2-.4z'/%3E%3C/svg%3E");
+.module .addlink::before {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M6 2h2v4h4v2H8v4H6V8H2V6h4z'/%3E%3C/svg%3E");
+}
+
+.module .changelink::before,
+.module .inlinechangelink::before {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2 10.2V12h1.8l6.1-6.1-1.8-1.8L2 10.2zm9.6-5.6c.2-.2.2-.5 0-.7l-1.5-1.5c-.2-.2-.5-.2-.7 0L8.6 3.2l1.8 1.8 1.2-.4z'/%3E%3C/svg%3E");
+}
+
+/* On the dark theme the icons use the bright accent, so they stay visible */
+html[data-theme="dark"] .module .addlink::before,
+html[data-theme="dark"] .module .changelink::before,
+html[data-theme="dark"] .module .inlinechangelink::before {
+  background-color: var(--accent);
 }
 
 @media (prefers-color-scheme: dark) {
-  html:not([data-theme="light"]) .module .addlink {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill='%231fb9dc' d='M6 2h2v4h4v2H8v4H6V8H2V6h4z'/%3E%3C/svg%3E");
-  }
-
-  html:not([data-theme="light"]) .module .changelink,
-  html:not([data-theme="light"]) .module .inlinechangelink {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill='%231fb9dc' d='M2 10.2V12h1.8l6.1-6.1-1.8-1.8L2 10.2zm9.6-5.6c.2-.2.2-.5 0-.7l-1.5-1.5c-.2-.2-.5-.2-.7 0L8.6 3.2l1.8 1.8 1.2-.4z'/%3E%3C/svg%3E");
+  html[data-theme="auto"] .module .addlink::before,
+  html[data-theme="auto"] .module .changelink::before,
+  html[data-theme="auto"] .module .inlinechangelink::before {
+    background-color: var(--accent);
   }
 }

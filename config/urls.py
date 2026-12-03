@@ -3,7 +3,7 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 
-admin.site.site_header = "Clearance platform admin"
+admin.site.site_header = f"{settings.PLATFORM_NAME} admin"
 admin.site.site_title = settings.PLATFORM_NAME
 admin.site.index_title = "Companies, people and invitations"
 

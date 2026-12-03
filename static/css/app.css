@@ -1,12 +1,10 @@
 /*
-  NCL Clearance styles
+  Platform styles
 
-  Colours come from the National Carrier Logistics logo:
-  navy #25326c, cyan #1fb9dc, and the deep navy #03075e from their website.
-
-  The one bold thing on screen is the number plate shape, in NCL cyan.
+  Brand colours (--brand, --deep, --accent, --soft) live in brand.css.
+  The one bold thing on screen is the number plate shape, in the accent colour.
   Truck numbers are how clearing agents find every job, so plates stand out.
-  Everything else stays calm: white work area, deep navy menu, plain text.
+  Everything else stays calm: white work area, dark menu, plain text.
 */
 
 /* ---------- Fonts, saved in static/fonts ---------- */
@@ -70,16 +68,6 @@
   --muted: #565d78;
   --rule: #dde2ec;
   --rule-strong: #c3c9d8;
-
-  /* From the logo */
-  --brand: #25326c;
-  --cyan: #1fb9dc;
-  --deep: #03075e;
-  --soft: #e4f6fb;
-
-  /* Text on the deep navy menu */
-  --on-deep: #c8cdf2;
-  --on-deep-quiet: #a9afe0;
 
   --stamp: #b42318;
   --stamp-soft: #fcebea;
@@ -170,7 +158,7 @@ img {
 
 .rail :focus-visible,
 .entry-side :focus-visible {
-  outline-color: var(--cyan);
+  outline-color: var(--accent);
 }
 
 
@@ -180,11 +168,11 @@ img {
   display: inline-flex;
   align-items: center;
   padding: 3px 10px;
-  background: var(--cyan);
+  background: var(--accent);
   color: var(--deep);
   border: 2px solid var(--deep);
   border-radius: 5px;
-  box-shadow: 0 0 0 2px var(--cyan);
+  box-shadow: 0 0 0 2px var(--accent);
   font: 700 18px/1 var(--plate-font);
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -196,12 +184,12 @@ img {
   padding: 6px 16px;
   border-width: 3px;
   border-radius: 7px;
-  box-shadow: 0 0 0 3px var(--cyan);
+  box-shadow: 0 0 0 3px var(--accent);
   font-size: 30px;
 }
 
 
-/* ---------- NCL logo with the platform plate ---------- */
+/* ---------- Platform logo with the plate ---------- */
 
 /* On computers the logo sits above the plate. On phones they sit side by side. */
 .brand {

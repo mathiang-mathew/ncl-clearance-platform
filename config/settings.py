@@ -1,5 +1,5 @@
 """
-Settings for the NCL Clearance platform.
+Settings for the clearance platform.
 
 Anything that changes between my laptop and the live server
 (secret key, database, email) is read from the .env file.
@@ -20,8 +20,13 @@ SECRET_KEY = os.getenv("SECRET_KEY", "only-for-local-development")
 DEBUG = os.getenv("DEBUG", "False") == "True"
 ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
 
-# The name people see at the top of every page and in emails
-PLATFORM_NAME = os.getenv("PLATFORM_NAME", "NCL Clearance")
+# Branding. To rebrand the platform:
+#   1. change these three values here (or set them in .env)
+#   2. replace the four image files in static/img/brand/
+#   3. change the colours in static/css/brand.css
+PLATFORM_NAME = os.getenv("PLATFORM_NAME", "NCL Clearance")      # page titles and emails
+PLATFORM_PLATE = os.getenv("PLATFORM_PLATE", "Clearance")        # the word on the plate under the logo
+PLATFORM_OWNER = os.getenv("PLATFORM_OWNER", "National Carrier Logistics Ltd")
 
 
 INSTALLED_APPS = [
@@ -125,7 +130,7 @@ if os.getenv("EMAIL_HOST"):
 else:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
-DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "NCL Clearance <no-reply@localhost>")
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", f"{PLATFORM_NAME} <no-reply@localhost>")
 
 # Staff invitation links stop working after this many days
 INVITE_DAYS = 7

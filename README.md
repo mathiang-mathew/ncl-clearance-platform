@@ -1,5 +1,7 @@
 # NCL Clearance
 
+_Working name. See "Rebranding the platform" below._
+
 An operations platform for clearing and forwarding agencies at the Nimule border.
 It keeps truck records, border charges, documents and cash in one place, and each
 agency only ever sees its own records.
@@ -107,6 +109,22 @@ invite = get_object_or_404(Invitation, pk=pk, company=request.user.company)
 If someone types the number of another company's record into the address bar, they get
 "page not found". Every new feature must follow the same pattern.
 
+## Rebranding the platform
+
+The platform's name, logo and colours are kept in three places, so a new brand
+does not mean editing pages one by one:
+
+1. **Name, plate word and owner**: `PLATFORM_NAME`, `PLATFORM_PLATE` and `PLATFORM_OWNER`
+   in `config/settings.py`, or set them in `.env`.
+2. **Logo and icons**: replace the four files in `static/img/brand/` and keep the same file names:
+   - `logo.png`, the full colour logo
+   - `logo-white.png`, the version for dark backgrounds
+   - `favicon.png`, 32 by 32 pixels, for the browser tab
+   - `icon-180.png`, 180 by 180 pixels, for phone home screens
+3. **Colours**: the six values in `static/css/brand.css`. The workspace and the admin both read them.
+
+Each company's own logo (uploaded on its Company page) is separate from the platform logo.
+
 ## Putting it on a server (later)
 
 When we deploy, the server needs:
@@ -119,6 +137,6 @@ When we deploy, the server needs:
 
 ## Credits
 
-- Logo and colours: National Carrier Logistics Ltd (`static/img/`)
+- Logo and colours: National Carrier Logistics Ltd (`static/img/brand/`, `static/css/brand.css`)
 - Fonts: Barlow by Jeremy Tribby, SIL Open Font License (`static/fonts/OFL-LICENSE.txt`)
 - Icons: Material Symbols by Google, Apache License 2.0 (`static/icons/LICENSE.txt`)

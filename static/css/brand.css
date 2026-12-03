@@ -1,0 +1,16 @@
+/*
+  Brand colours, used by every page of the platform and by the admin.
+
+  To rebrand, change the colours here. Nothing else in the CSS needs to change.
+  Right now they come from the National Carrier Logistics logo.
+*/
+
+:root {
+  --brand: #25326c;          /* main colour: buttons, links, selected menu item */
+  --deep: #03075e;           /* dark colour: side menu, headers, sign-in panel */
+  --accent: #1fb9dc;         /* bright colour: the plate, focus rings on dark areas */
+  --soft: #e4f6fb;           /* very light accent: success messages, selected rows */
+
+  --on-deep: #c8cdf2;        /* normal text on the dark colour */
+  --on-deep-quiet: #a9afe0;  /* small, quieter text on the dark colour */
+}

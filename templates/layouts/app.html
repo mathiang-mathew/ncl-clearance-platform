@@ -12,8 +12,8 @@
   <aside class="rail">
     <div class="rail-top">
       <a class="brand" href="{% url 'workspace:home' %}" aria-label="{{ platform_name }} workspace">
-        <img src="{% static 'img/ncl-logo-white.png' %}" alt="" width="320" height="240">
-        <span class="plate">Clearance</span>
+        <img src="{% static 'img/brand/logo-white.png' %}" alt="" width="320" height="240">
+        <span class="plate">{{ platform_plate }}</span>
       </a>
       <button class="menu-button" type="button" aria-expanded="false" aria-label="Menu">
         <span class="when-closed">{% icon "menu" %}</span>
