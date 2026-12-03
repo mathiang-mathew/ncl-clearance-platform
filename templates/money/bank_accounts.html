@@ -1,0 +1,63 @@
+{% extends "layouts/app.html" %}
+{% load icons %}
+
+{% block title %}Bank accounts{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Bank accounts</h1>
+    <p>Each of {{ request.user.company.name }}'s bank accounts, with what is in it according to the deposits and withdrawals recorded here.</p>
+  </div>
+</div>
+
+<div class="{% if request.user.is_manager %}columns{% endif %}">
+  <section>
+    {% if accounts %}
+      <div class="table-wrap">
+        <table class="stack">
+          <thead><tr><th>Account</th><th>Balance</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+          <tbody>
+            {% for account in accounts %}
+              <tr class="{% if not account.is_active %}row-off{% endif %}">
+                <td>
+                  <strong>{{ account.bank_name }}, {{ account.currency }}</strong>
+                  <span class="muted">{{ account.account_name }}, {{ account.account_number }}{% if not account.is_active %}, switched off{% endif %}</span>
+                </td>
+                <td class="number"><strong>{{ account.current_balance|floatformat:"2g" }} {{ account.currency }}</strong></td>
+                <td>
+                  <div class="row-actions">
+                    <a class="btn btn-plain btn-small" href="{% url 'money:bank_account' account.pk %}">Open</a>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty">No bank accounts yet.{% if request.user.is_manager %} Add each account the agency uses. An account in two currencies is added twice, once for each.{% else %} A manager adds them.{% endif %}</p>
+    {% endif %}
+  </section>
+
+  {% if request.user.is_manager %}
+    <section class="panel">
+      <h2>Add a bank account</h2>
+      <p class="muted">Only managers add accounts. Finance officers can then record deposits and withdrawals.</p>
+      <form class="form" method="post" novalidate>
+        {% csrf_token %}
+        {% include "includes/field.html" with field=form.bank_name %}
+        {% include "includes/field.html" with field=form.account_name %}
+        <div class="form-grid">
+          {% include "includes/field.html" with field=form.account_number %}
+          {% include "includes/field.html" with field=form.currency %}
+        </div>
+        {% include "includes/field.html" with field=form.opening_balance %}
+        <div class="form-actions">
+          <button class="btn btn-main" type="submit">{% icon "add" %} Add account</button>
+        </div>
+      </form>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

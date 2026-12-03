@@ -8,6 +8,7 @@ from datetime import date, timedelta
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -17,9 +18,9 @@ from django.views.decorators.http import require_POST
 from accounts.decorators import manager_required, roles_required
 from accounts.models import User
 
-from . import cash
-from .forms import CashEntryForm, CloseDayForm
-from .models import CashEntry
+from . import bank, cash
+from .forms import BankAccountForm, BankEntryForm, CashEntryForm, CloseDayForm
+from .models import BankAccount, BankEntry, CashEntry
 
 finance_required = roles_required(User.MANAGER, User.FINANCE_OFFICER)
 
@@ -123,3 +124,95 @@ def reopen_day(request, day):
     cash.reopen_day(closing)
     messages.success(request, f"{closing.day:%d %B} is open again. Count the cash and close it when it is right.")
     return redirect(cash_book_url(closing.day))
+
+
+# ---------- Bank accounts ----------
+
+@finance_required
+def bank_accounts(request):
+    company = request.user.company
+    form = BankAccountForm()
+
+    if request.method == "POST":
+        # Only managers add bank accounts
+        if not request.user.is_manager:
+            raise PermissionDenied
+        form = BankAccountForm(request.POST)
+        if form.is_valid():
+            account = form.save(commit=False)
+            account.company = company
+            account.save()
+            messages.success(request, f"{account} added.")
+            return redirect("money:bank_account", pk=account.pk)
+
+    accounts = list(company.bank_accounts.all())
+    for account in accounts:
+        account.current_balance = account.balance()
+
+    return render(request, "money/bank_accounts.html", {"accounts": accounts, "form": form})
+
+
+@finance_required
+def bank_account(request, pk):
+    company = request.user.company
+    account = get_object_or_404(BankAccount, pk=pk, company=company)
+    form = BankEntryForm(initial={"day": timezone.localdate()})
+    details_form = BankAccountForm(instance=account)
+
+    if request.method == "POST":
+        action = request.POST.get("action")
+
+        if action in ("details", "switch") and not request.user.is_manager:
+            raise PermissionDenied
+
+        if action == "switch":
+            account.is_active = not account.is_active
+            account.save()
+            messages.success(request, f"{account} is switched {'back on' if account.is_active else 'off'}.")
+            return redirect("money:bank_account", pk=account.pk)
+
+        if action == "details":
+            details_form = BankAccountForm(request.POST, instance=account)
+            if details_form.is_valid():
+                details_form.save()
+                messages.success(request, "Account details saved.")
+                return redirect("money:bank_account", pk=account.pk)
+
+        else:
+            form = BankEntryForm(request.POST)
+            if form.is_valid():
+                entry = form.save(commit=False)
+                entry.account = account
+                with_cash = form.cleaned_data["with_cash"]
+                if with_cash and not cash.can_record_on(company, entry.day):
+                    form.add_error("with_cash", "The cash book for that day is closed. Pick a later day, or untick this.")
+                else:
+                    bank.record(entry, with_cash, request.user)
+                    note = " The cash book is updated too." if with_cash else ""
+                    messages.success(request, f"{entry.get_direction_display()} recorded.{note}")
+                    return redirect("money:bank_account", pk=account.pk)
+
+    entries = account.entries.select_related("recorded_by", "cash_entry")
+    return render(request, "money/bank_account.html", {
+        "account": account,
+        "balance": account.balance(),
+        "page": Paginator(entries, 50).get_page(request.GET.get("page")),
+        "form": form,
+        "details_form": details_form,
+    })
+
+
+@require_POST
+@finance_required
+def delete_bank_entry(request, pk):
+    company = request.user.company
+    entry = get_object_or_404(BankEntry, pk=pk, account__company=company)
+    if not (request.user.is_manager or entry.recorded_by == request.user):
+        raise PermissionDenied
+
+    if entry.cash_entry and not cash.can_record_on(company, entry.cash_entry.day):
+        messages.error(request, "This moved office cash on a day that is now closed, so it cannot be removed.")
+    else:
+        bank.remove(entry)
+        messages.success(request, "Entry removed.")
+    return redirect("money:bank_account", pk=entry.account.pk)

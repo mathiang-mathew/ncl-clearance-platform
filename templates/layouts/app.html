@@ -50,6 +50,9 @@
         <a href="{% url 'money:cash_book' %}" {% if here == 'money:cash_book' %}class="here" aria-current="page"{% endif %}>
           {% icon "point_of_sale" %} Cash book
         </a>
+        <a href="{% url 'money:bank_accounts' %}" {% if here == 'money:bank_accounts' or here == 'money:bank_account' %}class="here" aria-current="page"{% endif %}>
+          {% icon "account_balance" %} Bank accounts
+        </a>
       {% endif %}
 
       <p class="nav-label">Team</p>

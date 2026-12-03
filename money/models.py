@@ -63,6 +63,65 @@ class CashEntry(models.Model):
         return self.category in self.AUTOMATIC_CATEGORIES
 
 
+class BankAccount(models.Model):
+    """One of the agency's bank accounts. Each account holds one currency."""
+
+    company = models.ForeignKey("accounts.Company", on_delete=models.CASCADE, related_name="bank_accounts")
+    bank_name = models.CharField("bank", max_length=80)
+    account_name = models.CharField("name on the account", max_length=120)
+    account_number = models.CharField(max_length=40)
+    currency = models.CharField(max_length=3, choices=CURRENCY_CHOICES, default="USD")
+    opening_balance = models.DecimalField(
+        max_digits=14,
+        decimal_places=2,
+        default=0,
+        help_text="What was in the account on the day you started using the platform.",
+    )
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-is_active", "bank_name", "currency"]
+
+    def __str__(self):
+        return f"{self.bank_name} {self.currency}, ending {self.account_number[-4:]}"
+
+    def balance(self):
+        totals = self.entries.aggregate(
+            money_in=models.Sum("amount", filter=models.Q(direction=BankEntry.IN)),
+            money_out=models.Sum("amount", filter=models.Q(direction=BankEntry.OUT)),
+        )
+        return self.opening_balance + (totals["money_in"] or 0) - (totals["money_out"] or 0)
+
+
+class BankEntry(models.Model):
+    """Money paid into or taken out of a bank account."""
+
+    IN = "in"
+    OUT = "out"
+    DIRECTION_CHOICES = [(IN, "Deposit"), (OUT, "Withdrawal")]
+
+    account = models.ForeignKey(BankAccount, on_delete=models.CASCADE, related_name="entries")
+    day = models.DateField(default=timezone.localdate)
+    direction = models.CharField(max_length=3, choices=DIRECTION_CHOICES)
+    amount = models.DecimalField(max_digits=14, decimal_places=2, validators=[MinValueValidator(0.01)])
+    description = models.CharField(max_length=200)
+    reference = models.CharField("bank reference", max_length=80, blank=True)
+
+    # When cash went from the office box to the bank (or back), the matching cash book entry
+    cash_entry = models.OneToOneField(CashEntry, on_delete=models.SET_NULL, null=True, blank=True, related_name="bank_entry")
+
+    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-day", "-created_at", "-pk"]
+        verbose_name_plural = "bank entries"
+
+    def __str__(self):
+        return f"{self.get_direction_display()} {self.amount} {self.account.currency}"
+
+
 class DailyClosing(models.Model):
     """
     The cash count at the end of a day.

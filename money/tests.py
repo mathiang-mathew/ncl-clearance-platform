@@ -12,7 +12,7 @@ from django.utils import timezone
 from accounts.models import Company, User
 
 from . import cash
-from .models import CashEntry
+from .models import BankAccount, BankEntry, CashEntry
 
 PASSWORD = "Border-post-2026"
 
@@ -133,9 +133,69 @@ class DailyClosingTests(MoneyTestCase):
         self.assertFalse(CashEntry.objects.filter(category="count").exists())
         self.assertEqual(cash.balance(self.company, "SSP", self.today), Decimal("100"))
 
-    def test_only_the_latest_closed_day_can_be_reopened(self):
+    def test_only_the_latest_closed_day_can_be_reopened_first(self):
         cash.close_day(self.company, self.yesterday, Decimal("0"), Decimal("0"), self.finance)
         cash.close_day(self.company, self.today, Decimal("0"), Decimal("0"), self.finance)
         self.client.force_login(self.manager)
         response = self.client.post(reverse("money:reopen_day", args=[self.yesterday.isoformat()]))
         self.assertEqual(response.status_code, 403)
+
+
+class BankTests(MoneyTestCase):
+    def setUp(self):
+        super().setUp()
+        self.account = BankAccount.objects.create(
+            company=self.company, bank_name="Equity Bank", account_name="National Carrier Logistics Ltd",
+            account_number="1000234567", currency="USD", opening_balance=Decimal("2000"),
+        )
+        self.url = reverse("money:bank_account", args=[self.account.pk])
+
+    def record(self, direction, amount, with_cash=False, day=None):
+        data = {"day": (day or self.today).isoformat(), "direction": direction, "amount": amount, "description": "Test"}
+        if with_cash:
+            data["with_cash"] = "on"
+        return self.client.post(self.url, data)
+
+    def test_balance_is_opening_plus_deposits_minus_withdrawals(self):
+        self.client.force_login(self.finance)
+        self.record("in", "500")
+        self.record("out", "150")
+        self.assertEqual(self.account.balance(), Decimal("2350"))
+
+    def test_depositing_office_cash_takes_it_out_of_the_cash_book(self):
+        self.add("in", "800", currency="USD")
+        self.client.force_login(self.finance)
+        self.record("in", "500", with_cash=True)
+
+        self.assertEqual(cash.balance(self.company, "USD", self.today), Decimal("300"))
+        linked = BankEntry.objects.get().cash_entry
+        self.assertEqual(linked.category, "bank")
+        self.assertEqual(linked.direction, CashEntry.OUT)
+
+    def test_office_cash_on_a_closed_day_is_refused(self):
+        cash.close_day(self.company, self.yesterday, Decimal("0"), Decimal("0"), self.finance)
+        self.client.force_login(self.finance)
+        response = self.record("in", "500", with_cash=True, day=self.yesterday)
+        self.assertContains(response, "cash book for that day is closed")
+        self.assertFalse(BankEntry.objects.exists())
+
+    def test_removing_a_bank_entry_removes_its_cash_entry(self):
+        self.client.force_login(self.finance)
+        self.record("out", "100", with_cash=True)
+        entry = BankEntry.objects.get()
+        self.client.post(reverse("money:delete_bank_entry", args=[entry.pk]))
+        self.assertFalse(BankEntry.objects.exists())
+        self.assertFalse(CashEntry.objects.exists())
+
+    def test_who_can_do_what(self):
+        self.client.force_login(self.finance)
+        add = self.client.post(reverse("money:bank_accounts"), {
+            "bank_name": "KCB", "account_name": "NCL", "account_number": "1", "currency": "SSP", "opening_balance": "0",
+        })
+        self.assertEqual(add.status_code, 403)
+
+        self.client.force_login(self.officer)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+
+        self.client.force_login(self.other_finance)
+        self.assertEqual(self.client.get(self.url).status_code, 404)

@@ -1,0 +1,128 @@
+{% extends "layouts/app.html" %}
+{% load icons %}
+
+{% block title %}{{ account.bank_name }} {{ account.currency }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="back-link" href="{% url 'money:bank_accounts' %}">Bank accounts</a>
+    <h1>{{ account.bank_name }}, {{ account.currency }}</h1>
+    <p>{{ account.account_name }}, account {{ account.account_number }}.</p>
+  </div>
+  {% if not account.is_active %}<span class="tag red">Switched off</span>{% endif %}
+</div>
+
+<div class="money-cards section">
+  <div class="money-card">
+    <p class="money-card-label">In the account now</p>
+    <p class="money-card-total">{{ balance|floatformat:"2g" }} {{ account.currency }}</p>
+    <p class="muted">Started with {{ account.opening_balance|floatformat:"2g" }} {{ account.currency }}, plus deposits, minus withdrawals. Check it against the bank statement each month.</p>
+  </div>
+</div>
+
+<div class="columns section">
+  <section>
+    <div class="section-head">
+      <h2>Deposits and withdrawals</h2>
+    </div>
+    {% if page.object_list %}
+      <div class="table-wrap">
+        <table class="stack">
+          <thead><tr><th>What</th><th>Day</th><th>Amount</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+          <tbody>
+            {% for entry in page.object_list %}
+              <tr>
+                <td>
+                  <strong>{{ entry.description }}</strong>
+                  <span class="muted">{{ entry.get_direction_display }}{% if entry.reference %}, ref. {{ entry.reference }}{% endif %}{% if entry.cash_entry %}, office cash{% endif %}{% if entry.recorded_by %}, {{ entry.recorded_by.full_name }}{% endif %}</span>
+                </td>
+                <td class="number">{{ entry.day|date:"j M Y" }}</td>
+                <td class="number amount-{{ entry.direction }}">{% if entry.direction == "in" %}+{% else %}&minus;{% endif %}{{ entry.amount|floatformat:"2g" }}</td>
+                <td>
+                  {% if request.user.is_manager or entry.recorded_by == request.user %}
+                    <form class="row-actions" method="post" action="{% url 'money:delete_bank_entry' entry.pk %}" data-confirm="Remove this entry?{% if entry.cash_entry %} Its cash book entry is removed too.{% endif %}">
+                      {% csrf_token %}
+                      <button class="link-button" type="submit">Remove</button>
+                    </form>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if page.has_other_pages %}
+        <nav class="pager" aria-label="Pages">
+          {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Newer</a>{% endif %}
+          <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+          {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Older</a>{% endif %}
+        </nav>
+      {% endif %}
+    {% else %}
+      <p class="empty">Nothing recorded yet.</p>
+    {% endif %}
+  </section>
+
+  <div>
+    {% if account.is_active %}
+      <section class="panel">
+        <h2>Record a deposit or withdrawal</h2>
+        <form class="form" method="post" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="action" value="entry">
+          <div class="form-grid">
+            {% include "includes/field.html" with field=form.direction wide=True %}
+            {% include "includes/field.html" with field=form.amount %}
+            {% include "includes/field.html" with field=form.day %}
+            {% include "includes/field.html" with field=form.description wide=True %}
+            {% include "includes/field.html" with field=form.reference wide=True %}
+            <div class="field check-field span-2{% if form.with_cash.errors %} has-error{% endif %}">
+              <label for="{{ form.with_cash.id_for_label }}">
+                {{ form.with_cash }}
+                <span>
+                  <strong>{{ form.with_cash.label }}</strong>
+                  <span class="help">{{ form.with_cash.help_text }}</span>
+                </span>
+              </label>
+              {% for error in form.with_cash.errors %}<p class="error-text">{{ error }}</p>{% endfor %}
+            </div>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-main" type="submit">Record</button>
+          </div>
+        </form>
+      </section>
+    {% endif %}
+
+    {% if request.user.is_manager %}
+      <section class="panel paper">
+        <h2>Account details</h2>
+        <form class="form" method="post" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="action" value="details">
+          {% include "includes/field.html" with field=details_form.bank_name %}
+          {% include "includes/field.html" with field=details_form.account_name %}
+          <div class="form-grid">
+            {% include "includes/field.html" with field=details_form.account_number %}
+            {% include "includes/field.html" with field=details_form.currency %}
+          </div>
+          {% include "includes/field.html" with field=details_form.opening_balance %}
+          <div class="form-actions">
+            <button class="btn btn-plain" type="submit">Save details</button>
+          </div>
+        </form>
+        <form class="space-top" method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="switch">
+          {% if account.is_active %}
+            <button class="link-button" type="submit">Switch this account off</button>
+          {% else %}
+            <button class="link-button" type="submit">Switch this account back on</button>
+          {% endif %}
+        </form>
+      </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

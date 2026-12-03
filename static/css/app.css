@@ -560,15 +560,22 @@ img {
 
 .nav {
   display: grid;
+  align-content: start;
   gap: 2px;
   padding: 4px 12px;
+  /* Only the links scroll on short screens. The logo and Sign out stay in place. */
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
 }
 
 .nav a {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 12px;
+  padding: 8px 12px;
   border-radius: var(--radius);
   color: var(--on-deep);
   text-decoration: none;
@@ -587,7 +594,7 @@ img {
 
 /* Small headings that group the menu */
 .nav-label {
-  margin: 16px 12px 4px;
+  margin: 14px 12px 4px;
   color: var(--on-deep-quiet);
   font-size: 13px;
   font-weight: 600;
@@ -1200,6 +1207,31 @@ td .muted {
 
 .panel + .panel {
   margin-top: 20px;
+}
+
+
+/* A tick box with its label and help beside it */
+.check-field label {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.check-field input[type="checkbox"] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 2px 0 0;
+  padding: 0;
+  accent-color: var(--brand);
+}
+
+.check-field .help {
+  display: block;
+  margin-top: 2px;
 }
 
 
