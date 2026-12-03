@@ -41,57 +41,81 @@
         {% icon "space_dashboard" %} <span class="nav-text">Workspace</span>
       </a>
 
-      <p class="nav-label">Business</p>
-      <a href="{% url 'book:customers' %}" {% if here == 'book:customers' or here == 'book:edit_customer' %}class="here" aria-current="page"{% endif %}>
-        {% icon "contacts" %} <span class="nav-text">Customers</span>
-      </a>
-      <a href="{% url 'book:charges' %}" {% if here == 'book:charges' or here == 'book:edit_charge' %}class="here" aria-current="page"{% endif %}>
-        {% icon "request_quote" %} <span class="nav-text">Charges</span>
-      </a>
-
-      <p class="nav-label">Money</p>
-      {% if request.user.is_manager or request.user.role == "finance_officer" %}
-        <a href="{% url 'money:cash_book' %}" {% if here == 'money:cash_book' %}class="here" aria-current="page"{% endif %}>
-          {% icon "point_of_sale" %} <span class="nav-text">Cash book</span>
-        </a>
-        <a href="{% url 'money:bank_accounts' %}" {% if here == 'money:bank_accounts' or here == 'money:bank_account' %}class="here" aria-current="page"{% endif %}>
-          {% icon "account_balance" %} <span class="nav-text">Bank accounts</span>
-        </a>
-      {% endif %}
-      <a href="{% url 'money:field_ledger' %}" {% if here == 'money:field_ledger' %}class="here" aria-current="page"{% endif %}>
-        {% icon "wallet" %} <span class="nav-text">Field ledger</span>
-      </a>
-
-      <p class="nav-label">Team</p>
-      <a href="{% url 'team:announcements' %}" {% if here == 'team:announcements' %}class="here" aria-current="page"{% endif %}>
-        {% icon "campaign" %} <span class="nav-text">Announcements</span>
-      </a>
-      <a href="{% url 'team:leave' %}" {% if here == 'team:leave' %}class="here" aria-current="page"{% endif %}>
-        {% icon "event_available" %} <span class="nav-text">Leave</span>
-      </a>
-      <a href="{% url 'team:debts' %}" {% if here == 'team:debts' %}class="here" aria-current="page"{% endif %}>
-        {% icon "payments" %} <span class="nav-text">Staff debts</span>
-      </a>
-      {% if request.user.is_manager %}
-        <a href="{% url 'accounts:staff' %}" {% if here == 'accounts:staff' %}class="here" aria-current="page"{% endif %}>
-          {% icon "group" %} <span class="nav-text">Staff</span>
-        </a>
-      {% endif %}
-
-      <p class="nav-label">Settings</p>
-      {% if request.user.is_manager %}
-        <a href="{% url 'accounts:company' %}" {% if here == 'accounts:company' %}class="here" aria-current="page"{% endif %}>
-          {% icon "apartment" %} <span class="nav-text">Company</span>
-        </a>
-        {% if company.pays_fee %}
-          <a href="{% url 'billing:monthly_fee' %}" {% if here == 'billing:monthly_fee' %}class="here" aria-current="page"{% endif %}>
-            {% icon "receipt_long" %} <span class="nav-text">Monthly fee</span>
+      <div class="nav-group" data-group="business">
+        <button class="nav-label" type="button" aria-expanded="true" aria-controls="menu-business">
+          Business {% icon "chevron_right" %}
+        </button>
+        <div class="nav-group-items" id="menu-business">
+          <a href="{% url 'book:customers' %}" {% if here == 'book:customers' or here == 'book:edit_customer' %}class="here" aria-current="page"{% endif %}>
+            {% icon "contacts" %} <span class="nav-text">Customers</span>
           </a>
-        {% endif %}
-      {% endif %}
-      <a href="{% url 'accounts:my_account' %}" {% if here == 'accounts:my_account' %}class="here" aria-current="page"{% endif %}>
-        {% icon "person" %} <span class="nav-text">My account</span>
-      </a>
+          <a href="{% url 'book:charges' %}" {% if here == 'book:charges' or here == 'book:edit_charge' %}class="here" aria-current="page"{% endif %}>
+            {% icon "request_quote" %} <span class="nav-text">Charges</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="nav-group" data-group="money">
+        <button class="nav-label" type="button" aria-expanded="true" aria-controls="menu-money">
+          Money {% icon "chevron_right" %}
+        </button>
+        <div class="nav-group-items" id="menu-money">
+          {% if request.user.is_manager or request.user.role == "finance_officer" %}
+            <a href="{% url 'money:cash_book' %}" {% if here == 'money:cash_book' %}class="here" aria-current="page"{% endif %}>
+              {% icon "point_of_sale" %} <span class="nav-text">Cash book</span>
+            </a>
+            <a href="{% url 'money:bank_accounts' %}" {% if here == 'money:bank_accounts' or here == 'money:bank_account' %}class="here" aria-current="page"{% endif %}>
+              {% icon "account_balance" %} <span class="nav-text">Bank accounts</span>
+            </a>
+          {% endif %}
+          <a href="{% url 'money:field_ledger' %}" {% if here == 'money:field_ledger' %}class="here" aria-current="page"{% endif %}>
+            {% icon "wallet" %} <span class="nav-text">Field ledger</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="nav-group" data-group="team">
+        <button class="nav-label" type="button" aria-expanded="true" aria-controls="menu-team">
+          Team {% icon "chevron_right" %}
+        </button>
+        <div class="nav-group-items" id="menu-team">
+          <a href="{% url 'team:announcements' %}" {% if here == 'team:announcements' %}class="here" aria-current="page"{% endif %}>
+            {% icon "campaign" %} <span class="nav-text">Announcements</span>
+          </a>
+          <a href="{% url 'team:leave' %}" {% if here == 'team:leave' %}class="here" aria-current="page"{% endif %}>
+            {% icon "event_available" %} <span class="nav-text">Leave</span>
+          </a>
+          <a href="{% url 'team:debts' %}" {% if here == 'team:debts' %}class="here" aria-current="page"{% endif %}>
+            {% icon "payments" %} <span class="nav-text">Staff debts</span>
+          </a>
+          {% if request.user.is_manager %}
+            <a href="{% url 'accounts:staff' %}" {% if here == 'accounts:staff' %}class="here" aria-current="page"{% endif %}>
+              {% icon "group" %} <span class="nav-text">Staff</span>
+            </a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="nav-group" data-group="settings">
+        <button class="nav-label" type="button" aria-expanded="true" aria-controls="menu-settings">
+          Settings {% icon "chevron_right" %}
+        </button>
+        <div class="nav-group-items" id="menu-settings">
+          {% if request.user.is_manager %}
+            <a href="{% url 'accounts:company' %}" {% if here == 'accounts:company' %}class="here" aria-current="page"{% endif %}>
+              {% icon "apartment" %} <span class="nav-text">Company</span>
+            </a>
+            {% if company.pays_fee %}
+              <a href="{% url 'billing:monthly_fee' %}" {% if here == 'billing:monthly_fee' %}class="here" aria-current="page"{% endif %}>
+                {% icon "receipt_long" %} <span class="nav-text">Monthly fee</span>
+              </a>
+            {% endif %}
+          {% endif %}
+          <a href="{% url 'accounts:my_account' %}" {% if here == 'accounts:my_account' %}class="here" aria-current="page"{% endif %}>
+            {% icon "person" %} <span class="nav-text">My account</span>
+          </a>
+        </div>
+      </div>
     </nav>
 
     <div class="rail-bottom">

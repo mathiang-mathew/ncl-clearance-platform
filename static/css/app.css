@@ -573,12 +573,66 @@ img {
   color: var(--white);
 }
 
-/* Small headings that group the menu */
+/* Group headings in the menu. Each one folds its group away, like a drawer. */
+.nav-group-items {
+  display: grid;
+  gap: 2px;
+}
+
 .nav-label {
-  margin: 14px 12px 4px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  margin: 14px 0 4px;
+  padding: 3px 12px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
   color: var(--on-deep-quiet);
-  font-size: 13px;
-  font-weight: 600;
+  font: 600 13px/1.4 var(--body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.nav-label:hover {
+  color: var(--white);
+}
+
+/* The arrow points down when the group is open, and right when it is folded away */
+.nav-label .icon {
+  width: 18px;
+  height: 18px;
+  opacity: 0.7;
+  transform: rotate(90deg);
+  transition: transform 0.15s ease;
+}
+
+.nav-label:hover .icon {
+  opacity: 1;
+}
+
+.nav-group.closed .nav-label .icon {
+  transform: rotate(0deg);
+}
+
+.nav-group.closed .nav-group-items {
+  display: none;
+}
+
+/* Before the script runs, fold the groups that were closed last time (see base.html).
+   The group holding the page you are on stays open. */
+html.closed-business:not(.menu-small) [data-group="business"]:not(:has(.here)) .nav-group-items,
+html.closed-money:not(.menu-small) [data-group="money"]:not(:has(.here)) .nav-group-items,
+html.closed-team:not(.menu-small) [data-group="team"]:not(:has(.here)) .nav-group-items,
+html.closed-settings:not(.menu-small) [data-group="settings"]:not(:has(.here)) .nav-group-items {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-label .icon {
+    transition: none;
+  }
 }
 
 .rail-bottom {
@@ -1485,7 +1539,7 @@ td .muted {
   }
 
   .nav-label {
-    margin: 10px 12px 2px;
+    margin: 10px 0 2px;
   }
 
   .rail-bottom {
@@ -1578,13 +1632,21 @@ td .muted {
     padding: 9px 0;
   }
 
-  /* Group headings become thin lines between the groups */
+  /* Group headings become thin lines between the groups, and every icon shows */
   .menu-small .nav-label {
+    width: calc(100% - 16px);
     height: 1px;
     margin: 8px 8px;
+    padding: 0;
     overflow: hidden;
+    border-radius: 0;
     background: rgba(255, 255, 255, 0.14);
     color: transparent;
+    pointer-events: none;
+  }
+
+  .menu-small .nav-group.closed .nav-group-items {
+    display: grid;
   }
 
   .menu-small .rail-bottom {

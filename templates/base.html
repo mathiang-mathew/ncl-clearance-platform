@@ -15,11 +15,15 @@
   <link rel="stylesheet" href="{% asset 'css/brand.css' %}">
   <link rel="stylesheet" href="{% asset 'css/app.css' %}">
   <script>
-    // If the menu was made smaller last time, show it small straight away, so the page does not jump
+    // Show the menu the way it was left last time, straight away, so the page does not jump:
+    // small or full, and which groups (Business, Money...) were folded away
     try {
       if (localStorage.getItem("menu-small") === "yes") {
         document.documentElement.classList.add("menu-small");
       }
+      (localStorage.getItem("menu-closed") || "").split(" ").forEach(function (name) {
+        if (name) document.documentElement.classList.add("closed-" + name);
+      });
     } catch (error) {}
   </script>
 </head>

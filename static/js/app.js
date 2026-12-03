@@ -48,6 +48,53 @@ if (collapseButton) {
   });
 }
 
+// Fold and unfold the menu groups (Business, Money, Team, Settings).
+// The closed ones are saved in this browser as names, like "money team".
+const menuGroups = document.querySelectorAll(".nav-group");
+
+if (menuGroups.length) {
+  let closedGroups = [];
+  try {
+    closedGroups = (localStorage.getItem("menu-closed") || "").split(" ").filter(Boolean);
+  } catch (error) {}
+
+  function saveClosedGroups() {
+    try {
+      localStorage.setItem("menu-closed", closedGroups.join(" "));
+    } catch (error) {}
+  }
+
+  function showGroup(group, open) {
+    group.classList.toggle("closed", !open);
+    group.querySelector(".nav-label").setAttribute("aria-expanded", open);
+  }
+
+  menuGroups.forEach(function (group) {
+    const name = group.dataset.group;
+
+    // The group with the page you are on always opens, so you can see where you are
+    if (group.querySelector("a.here")) {
+      closedGroups = closedGroups.filter(function (closed) { return closed !== name; });
+    }
+    showGroup(group, !closedGroups.includes(name));
+
+    // The early classes on <html> (see base.html) have done their job
+    document.documentElement.classList.remove("closed-" + name);
+
+    group.querySelector(".nav-label").addEventListener("click", function () {
+      const open = group.classList.contains("closed");
+      showGroup(group, open);
+      closedGroups = closedGroups.filter(function (closed) { return closed !== name; });
+      if (!open) {
+        closedGroups.push(name);
+      }
+      saveClosedGroups();
+    });
+  });
+
+  saveClosedGroups();
+}
+
 // Copy buttons: <button data-copy="#some-input">Copy</button>
 document.querySelectorAll("[data-copy]").forEach(function (button) {
   button.addEventListener("click", async function () {
