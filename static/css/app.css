@@ -446,7 +446,7 @@ img {
   max-width: 34ch;
   font-size: 19px;
   line-height: 1.5;
-  color: #ffffff;
+  color: var(--white);
 }
 
 .entry-side .small-print {
@@ -870,11 +870,6 @@ td strong {
   color: var(--stamp);
 }
 
-.tag.blue {
-  background: #e8eefa;
-  color: var(--ink-blue);
-}
-
 .empty {
   padding: 28px;
   border: 1px dashed var(--rule-strong);
@@ -884,6 +879,10 @@ td strong {
 
 
 /* ---------- Small pieces ---------- */
+
+.space-top {
+  margin-top: 14px;
+}
 
 .facts {
   display: grid;

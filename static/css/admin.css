@@ -1,0 +1,211 @@
+/*
+  The platform admin pages (/admin/) in National Carrier Logistics colours.
+
+  Django's admin reads its colours from variables like --primary and --header-bg.
+  We only change those variables, so Django's own layout keeps working.
+*/
+
+@font-face {
+  font-family: "Barlow";
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/barlow-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Barlow";
+  font-weight: 600;
+  font-display: swap;
+  src: url("../fonts/barlow-latin-600-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Barlow";
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/barlow-latin-700-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Barlow Semi Condensed";
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/barlow-semi-condensed-latin-700-normal.woff2") format("woff2");
+}
+
+
+/* Light theme: same colours as the workspace */
+html[data-theme="light"],
+:root {
+  --primary: #25326c;
+  --secondary: #03075e;
+  --accent: #1fb9dc;
+  --primary-fg: #ffffff;
+
+  --body-fg: #111633;
+  --body-quiet-color: #565d78;
+  --body-medium-color: #3a405c;
+  --body-loud-color: #03075e;
+
+  --header-color: #c8cdf2;
+  --header-branding-color: #ffffff;
+  --header-bg: #03075e;
+  --header-link-color: #ffffff;
+
+  --breadcrumbs-fg: #c8cdf2;
+  --breadcrumbs-link-fg: #ffffff;
+  --breadcrumbs-bg: #25326c;
+
+  --link-fg: #25326c;
+  --link-hover-color: #03075e;
+  --link-selected-fg: #03075e;
+
+  --hairline-color: #dde2ec;
+  --border-color: #c3c9d8;
+
+  --error-fg: #b42318;
+  --message-success-bg: #e4f6fb;
+  --message-warning-bg: #fff4d6;
+  --message-error-bg: #fcebea;
+
+  --darkened-bg: #f4f7fb;
+  --selected-bg: #e4f6fb;
+  --selected-row: #e4f6fb;
+
+  --button-fg: #ffffff;
+  --button-bg: #25326c;
+  --button-hover-bg: #03075e;
+  --default-button-bg: #03075e;
+  --default-button-hover-bg: #25326c;
+  --close-button-bg: #565d78;
+  --close-button-hover-bg: #111633;
+  --delete-button-bg: #b42318;
+  --delete-button-hover-bg: #8f1c13;
+
+  --object-tools-bg: #25326c;
+  --object-tools-hover-bg: #03075e;
+
+  --font-family-primary: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+
+/* Dark theme: deep navy instead of Django's grey */
+html[data-theme="dark"] {
+  --primary: #25326c;
+  --primary-fg: #ffffff;
+
+  --body-fg: #e8ebf7;
+  --body-bg: #070b33;
+  --body-quiet-color: #a9afe0;
+  --body-medium-color: #c8cdf2;
+  --body-loud-color: #ffffff;
+
+  --breadcrumbs-link-fg: #ffffff;
+  --breadcrumbs-bg: #25326c;
+
+  --link-fg: #4fd0ec;
+  --link-hover-color: #8fe3f5;
+  --link-selected-fg: #4fd0ec;
+
+  --hairline-color: #1c2352;
+  --border-color: #2a3266;
+
+  --message-success-bg: #123a52;
+  --darkened-bg: #0b1040;
+  --selected-bg: #152163;
+  --selected-row: #152163;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --primary: #25326c;
+    --primary-fg: #ffffff;
+
+    --body-fg: #e8ebf7;
+    --body-bg: #070b33;
+    --body-quiet-color: #a9afe0;
+    --body-medium-color: #c8cdf2;
+    --body-loud-color: #ffffff;
+
+    --breadcrumbs-link-fg: #ffffff;
+    --breadcrumbs-bg: #25326c;
+
+    --link-fg: #4fd0ec;
+    --link-hover-color: #8fe3f5;
+    --link-selected-fg: #4fd0ec;
+
+    --hairline-color: #1c2352;
+    --border-color: #2a3266;
+
+    --message-success-bg: #123a52;
+    --darkened-bg: #0b1040;
+    --selected-bg: #152163;
+    --selected-row: #152163;
+  }
+}
+
+
+/* The header: NCL logo, then the page name */
+#site-name a.admin-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+#site-name .admin-brand img {
+  height: 44px;
+  width: auto;
+}
+
+#site-name .admin-brand span {
+  font: 700 22px/1.1 "Barlow Semi Condensed", "Barlow", sans-serif;
+  color: #ffffff;
+}
+
+/* Section titles like "ACCOUNTS": same font as workspace headings */
+.module h2,
+.module caption,
+#content h1 {
+  font-family: "Barlow Semi Condensed", "Barlow", sans-serif;
+}
+
+/* Keyboard focus: cyan ring, as in the workspace menu */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #1fb9dc;
+  outline-offset: 2px;
+}
+
+/* Django's green "Add" and yellow "Change" icons, redrawn in brand navy */
+.addlink {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill='%2325326c' d='M6 2h2v4h4v2H8v4H6V8H2V6h4z'/%3E%3C/svg%3E");
+}
+
+.changelink,
+.inlinechangelink {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill='%2325326c' d='M2 10.2V12h1.8l6.1-6.1-1.8-1.8L2 10.2zm9.6-5.6c.2-.2.2-.5 0-.7l-1.5-1.5c-.2-.2-.5-.2-.7 0L8.6 3.2l1.8 1.8 1.2-.4z'/%3E%3C/svg%3E");
+}
+
+/* On the dark theme the same icons are cyan, so they stay visible */
+html[data-theme="dark"] .addlink {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill='%231fb9dc' d='M6 2h2v4h4v2H8v4H6V8H2V6h4z'/%3E%3C/svg%3E");
+}
+
+html[data-theme="dark"] .changelink,
+html[data-theme="dark"] .inlinechangelink {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill='%231fb9dc' d='M2 10.2V12h1.8l6.1-6.1-1.8-1.8L2 10.2zm9.6-5.6c.2-.2.2-.5 0-.7l-1.5-1.5c-.2-.2-.5-.2-.7 0L8.6 3.2l1.8 1.8 1.2-.4z'/%3E%3C/svg%3E");
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .addlink {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill='%231fb9dc' d='M6 2h2v4h4v2H8v4H6V8H2V6h4z'/%3E%3C/svg%3E");
+  }
+
+  html:not([data-theme="light"]) .changelink,
+  html:not([data-theme="light"]) .inlinechangelink {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill='%231fb9dc' d='M2 10.2V12h1.8l6.1-6.1-1.8-1.8L2 10.2zm9.6-5.6c.2-.2.2-.5 0-.7l-1.5-1.5c-.2-.2-.5-.2-.7 0L8.6 3.2l1.8 1.8 1.2-.4z'/%3E%3C/svg%3E");
+  }
+}

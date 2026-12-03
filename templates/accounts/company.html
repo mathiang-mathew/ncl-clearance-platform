@@ -39,7 +39,7 @@
           <div>
             <strong>Waiting for approval: {{ company.requested_name }}</strong>
             <p class="muted">Your current name, {{ company.name }}, stays until the platform team approves the change.</p>
-            <form method="post" style="margin-top: 10px">
+            <form class="space-top" method="post">
               {% csrf_token %}
               <input type="hidden" name="action" value="cancel_name">
               <button class="link-button" type="submit">Withdraw request</button>

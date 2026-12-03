@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}{% endblock %} | {{ platform_name }}</title>
+  <title>{% block title %}{% endblock %} | {{ platform_name|default:"NCL Clearance" }}</title>
 
   {% comment %}
     The fonts (Barlow) and icons are saved inside the project in static/,
