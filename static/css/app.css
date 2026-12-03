@@ -1,9 +1,12 @@
 /*
   NCL Clearance styles
 
-  The idea: the yellow truck number plate is the one bold thing on screen.
-  Truck numbers are how clearing agents find every job, so plates get the colour.
-  Everything else stays calm: white work area, ledger green menu, plain text.
+  Colours come from the National Carrier Logistics logo:
+  navy #25326c, cyan #1fb9dc, and the deep navy #03075e from their website.
+
+  The one bold thing on screen is the number plate shape, in NCL cyan.
+  Truck numbers are how clearing agents find every job, so plates stand out.
+  Everything else stays calm: white work area, deep navy menu, plain text.
 */
 
 /* ---------- Fonts, saved in static/fonts ---------- */
@@ -59,22 +62,26 @@
 
 :root {
   --white: #ffffff;
-  --paper: #f6f7f4;
-  --ink: #17211c;
-  --muted: #5b6760;
-  --rule: #dce1dc;
-  --rule-strong: #c4ccc6;
+  --tint: #f4f7fb;
+  --ink: #111633;
+  --muted: #565d78;
+  --rule: #dde2ec;
+  --rule-strong: #c3c9d8;
 
-  --ledger: #1d5c45;
-  --ledger-dark: #123a2c;
-  --ledger-soft: #e6f1eb;
+  /* From the logo */
+  --brand: #25326c;
+  --cyan: #1fb9dc;
+  --deep: #03075e;
+  --soft: #e4f6fb;
 
-  --plate: #f4c20d;
-  --plate-text: #000000;
+  /* Text on the deep navy menu */
+  --on-deep: #c8cdf2;
+  --on-deep-quiet: #a9afe0;
 
   --stamp: #b42318;
   --stamp-soft: #fcebea;
-  --ink-blue: #2a4fa0;
+  --green: #047857;
+  --green-soft: #e6f6ee;
 
   --heading: "Barlow Semi Condensed", "Arial Narrow", sans-serif;
   --body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -124,7 +131,7 @@ p {
 }
 
 a {
-  color: var(--ledger);
+  color: var(--brand);
 }
 
 img {
@@ -154,8 +161,13 @@ img {
 }
 
 :focus-visible {
-  outline: 3px solid var(--plate);
+  outline: 3px solid var(--brand);
   outline-offset: 2px;
+}
+
+.rail :focus-visible,
+.entry-side :focus-visible {
+  outline-color: var(--cyan);
 }
 
 
@@ -165,11 +177,11 @@ img {
   display: inline-flex;
   align-items: center;
   padding: 3px 10px;
-  background: var(--plate);
-  color: var(--plate-text);
-  border: 2px solid var(--plate-text);
+  background: var(--cyan);
+  color: var(--deep);
+  border: 2px solid var(--deep);
   border-radius: 5px;
-  box-shadow: 0 0 0 2px var(--plate);
+  box-shadow: 0 0 0 2px var(--cyan);
   font: 700 18px/1 var(--plate-font);
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -181,7 +193,7 @@ img {
   padding: 8px 20px;
   border-width: 3px;
   border-radius: 8px;
-  box-shadow: 0 0 0 4px var(--plate);
+  box-shadow: 0 0 0 4px var(--cyan);
   font-size: 44px;
 }
 
@@ -203,12 +215,12 @@ img {
 }
 
 .btn-main {
-  background: var(--ledger);
+  background: var(--brand);
   color: var(--white);
 }
 
 .btn-main:hover {
-  background: var(--ledger-dark);
+  background: var(--deep);
 }
 
 .btn-plain {
@@ -245,7 +257,7 @@ img {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--ledger);
+  color: var(--brand);
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
@@ -312,8 +324,8 @@ img {
 .field select:focus,
 .field textarea:focus {
   outline: none;
-  border-color: var(--ledger);
-  box-shadow: 0 0 0 3px var(--ledger-soft);
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--soft);
 }
 
 .field.has-error input,
@@ -360,12 +372,12 @@ img {
   align-items: flex-start;
   padding: 12px 14px;
   border-radius: var(--radius);
-  background: var(--ledger-soft);
+  background: var(--soft);
   color: var(--ink);
 }
 
 .notice .icon {
-  color: var(--ledger);
+  color: var(--brand);
   margin-top: 2px;
 }
 
@@ -392,20 +404,20 @@ img {
   justify-content: space-between;
   gap: 40px;
   padding: 48px;
-  background: var(--ledger-dark);
-  color: #d9e6df;
+  background: var(--deep);
+  color: var(--on-deep);
 }
 
 .entry-side .about {
   max-width: 34ch;
   font-size: 19px;
   line-height: 1.5;
-  color: #eef5f1;
+  color: #ffffff;
 }
 
 .entry-side .small-print {
   font-size: 14px;
-  color: #a9c2b5;
+  color: var(--on-deep-quiet);
 }
 
 .entry-main {
@@ -462,7 +474,7 @@ img {
   grid-template-columns: 250px minmax(0, 1fr);
   min-height: 100vh;
   /* Paint the menu column green all the way down, even on long pages */
-  background: linear-gradient(to right, var(--ledger-dark) 250px, var(--white) 250px);
+  background: linear-gradient(to right, var(--deep) 250px, var(--white) 250px);
 }
 
 .rail {
@@ -471,8 +483,8 @@ img {
   height: 100vh;
   display: flex;
   flex-direction: column;
-  background: var(--ledger-dark);
-  color: #d9e6df;
+  background: var(--deep);
+  color: var(--on-deep);
 }
 
 .rail-top {
@@ -507,7 +519,7 @@ img {
   width: 36px;
   height: 36px;
   border-radius: 6px;
-  background: var(--ledger);
+  background: var(--brand);
   color: var(--white);
   font: 700 15px/1 var(--heading);
 }
@@ -531,7 +543,7 @@ img {
   gap: 12px;
   padding: 10px 12px;
   border-radius: var(--radius);
-  color: #d9e6df;
+  color: var(--on-deep);
   text-decoration: none;
   font-weight: 500;
 }
@@ -542,7 +554,7 @@ img {
 }
 
 .nav a.here {
-  background: var(--ledger);
+  background: var(--brand);
   color: var(--white);
 }
 
@@ -563,7 +575,7 @@ img {
 
 .me span {
   font-size: 14px;
-  color: #a9c2b5;
+  color: var(--on-deep-quiet);
 }
 
 .rail-bottom form {
@@ -579,7 +591,7 @@ img {
   border: 0;
   border-radius: var(--radius);
   background: none;
-  color: #d9e6df;
+  color: var(--on-deep);
   font: 500 16px/1.4 var(--body);
   cursor: pointer;
 }
@@ -683,7 +695,7 @@ img {
 }
 
 .panel.paper {
-  background: var(--paper);
+  background: var(--tint);
   border-color: transparent;
 }
 
@@ -720,7 +732,7 @@ img {
 }
 
 .steps .done .icon {
-  color: var(--ledger);
+  color: var(--brand);
 }
 
 .steps .done strong {
@@ -755,7 +767,7 @@ table {
 
 th {
   padding: 12px 16px;
-  background: var(--paper);
+  background: var(--tint);
   color: var(--muted);
   font-weight: 600;
   text-align: left;
@@ -802,16 +814,21 @@ td strong {
   display: inline-block;
   padding: 2px 10px;
   border-radius: 999px;
-  background: var(--paper);
+  background: var(--tint);
   color: var(--ink);
   font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
 }
 
+.tag.brand {
+  background: var(--soft);
+  color: var(--brand);
+}
+
 .tag.green {
-  background: var(--ledger-soft);
-  color: var(--ledger);
+  background: var(--green-soft);
+  color: var(--green);
 }
 
 .tag.red {
@@ -907,11 +924,11 @@ td strong {
   align-items: flex-start;
   padding: 16px;
   border-radius: var(--radius);
-  background: var(--paper);
+  background: var(--tint);
 }
 
 .status-line .icon {
-  color: var(--ledger);
+  color: var(--brand);
   width: 24px;
   height: 24px;
 }

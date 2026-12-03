@@ -43,7 +43,7 @@
                 </td>
                 <td>
                   {% if person.is_active %}
-                    <span class="tag{% if person.is_manager %} green{% endif %}">{{ person.get_role_display }}</span>
+                    <span class="tag{% if person.is_manager %} brand{% endif %}">{{ person.get_role_display }}</span>
                   {% else %}
                     <span class="tag red">Switched off</span>
                   {% endif %}
