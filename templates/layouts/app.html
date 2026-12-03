@@ -36,10 +36,25 @@
       <a href="{% url 'workspace:home' %}" {% if here == 'workspace:home' %}class="here" aria-current="page"{% endif %}>
         {% icon "space_dashboard" %} Workspace
       </a>
+
+      <p class="nav-label">Team</p>
+      <a href="{% url 'team:announcements' %}" {% if here == 'team:announcements' %}class="here" aria-current="page"{% endif %}>
+        {% icon "campaign" %} Announcements
+      </a>
+      <a href="{% url 'team:leave' %}" {% if here == 'team:leave' %}class="here" aria-current="page"{% endif %}>
+        {% icon "event_available" %} Leave
+      </a>
+      <a href="{% url 'team:debts' %}" {% if here == 'team:debts' %}class="here" aria-current="page"{% endif %}>
+        {% icon "payments" %} Staff debts
+      </a>
       {% if request.user.is_manager %}
         <a href="{% url 'accounts:staff' %}" {% if here == 'accounts:staff' %}class="here" aria-current="page"{% endif %}>
           {% icon "group" %} Staff
         </a>
+      {% endif %}
+
+      <p class="nav-label">Settings</p>
+      {% if request.user.is_manager %}
         <a href="{% url 'accounts:company' %}" {% if here == 'accounts:company' %}class="here" aria-current="page"{% endif %}>
           {% icon "apartment" %} Company
         </a>

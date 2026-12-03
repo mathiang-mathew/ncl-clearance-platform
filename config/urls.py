@@ -12,6 +12,7 @@ urlpatterns = [
     path("", include("accounts.urls")),
     path("", include("workspace.urls")),
     path("", include("billing.urls")),
+    path("", include("team.urls")),
 ]
 
 # On my laptop, Django also serves uploaded logos. On the server, Nginx does it.

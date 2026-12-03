@@ -332,6 +332,7 @@ img {
 .field select,
 .field textarea {
   width: 100%;
+  min-width: 0; /* date boxes would otherwise refuse to shrink */
   min-height: 46px;
   padding: 10px 12px;
   border: 1px solid var(--rule-strong);
@@ -583,6 +584,14 @@ img {
   color: var(--white);
 }
 
+/* Small headings that group the menu */
+.nav-label {
+  margin: 16px 12px 4px;
+  color: var(--on-deep-quiet);
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .rail-bottom {
   margin-top: auto;
   padding: 16px 12px 20px;
@@ -809,6 +818,11 @@ td strong {
   display: block;
 }
 
+/* Second line in a cell, like an email under a name */
+td .muted {
+  display: block;
+}
+
 .row-off td {
   color: var(--muted);
 }
@@ -976,6 +990,63 @@ td strong {
   margin-left: auto;
   font-weight: 600;
   white-space: nowrap;
+}
+
+
+/* ---------- Announcements ---------- */
+
+.board {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.board li {
+  padding: 18px 0 20px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.board-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+}
+
+.board-head h2,
+.board-head h3 {
+  font-size: 20px;
+}
+
+.board-text {
+  margin-top: 10px;
+  max-width: 68ch;
+}
+
+.board-text p + p {
+  margin-top: 8px;
+}
+
+
+/* ---------- Approve or decline a request ---------- */
+
+.decide-form {
+  display: grid;
+  gap: 8px;
+  min-width: 220px;
+}
+
+.decide-form input {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  font: 15px var(--body);
+}
+
+.decide-form .row-actions {
+  justify-content: flex-start;
 }
 
 

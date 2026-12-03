@@ -1,0 +1,12 @@
+{% comment %}
+  Approve or decline buttons for one request, with an optional note to the person.
+  Use it like: {% include "team/includes/decide.html" with item=leave url=... %}
+{% endcomment %}
+<form class="decide-form" method="post" action="{{ url }}">
+  {% csrf_token %}
+  <input type="text" name="note" maxlength="200" placeholder="Note to {{ item.person.get_short_name }} (optional)" aria-label="Note to {{ item.person.full_name }} (optional)">
+  <div class="row-actions">
+    <button class="btn btn-main btn-small" type="submit" name="decision" value="approve">Approve</button>
+    <button class="btn btn-danger btn-small" type="submit" name="decision" value="decline">Decline</button>
+  </div>
+</form>

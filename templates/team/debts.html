@@ -1,0 +1,128 @@
+{% extends "layouts/app.html" %}
+{% load icons %}
+
+{% block title %}Staff debts{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Staff debts</h1>
+    <p>Ask the company to lend you money, and see what you owe. A manager approves or declines each request, and you get an email.</p>
+  </div>
+</div>
+
+{% if request.user.is_manager %}
+  <section class="section">
+    <div class="section-head">
+      <h2>Waiting for your decision</h2>
+      <p>{{ waiting|length }} request{{ waiting|length|pluralize }}</p>
+    </div>
+    {% if waiting %}
+      <div class="table-wrap">
+        <table class="stack">
+          <thead><tr><th>Person</th><th>Amount</th><th>For and paying back</th><th>Decision</th></tr></thead>
+          <tbody>
+            {% for item in waiting %}
+              <tr>
+                <td><strong>{{ item.person.full_name }}</strong><span class="muted">Asked {{ item.created_at|date:"j M" }}</span></td>
+                <td class="number"><strong>{{ item.amount_display }}</strong></td>
+                <td>{{ item.reason }}<span class="muted">{{ item.repay_plan }}</span></td>
+                <td>{% url 'team:decide_debt' item.pk as decide_url %}{% include "team/includes/decide.html" with url=decide_url %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty">Nothing waiting. New debt requests from your team appear here.</p>
+    {% endif %}
+  </section>
+{% endif %}
+
+<div class="columns section">
+  <section>
+    <div class="section-head">
+      <h2>Your requests</h2>
+    </div>
+    {% if mine %}
+      <div class="table-wrap">
+        <table class="stack">
+          <thead><tr><th>Amount</th><th>Status</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+          <tbody>
+            {% for item in mine %}
+              <tr>
+                <td class="number"><strong>{{ item.amount_display }}</strong><span class="muted">Asked {{ item.created_at|date:"j M Y" }}</span></td>
+                <td>
+                  {% include "team/includes/status.html" with owing=True %}
+                  {% if item.manager_note %}<p class="muted">{{ item.manager_note }}</p>{% endif %}
+                </td>
+                <td>
+                  {% if item.is_pending %}
+                    <form class="row-actions" method="post" action="{% url 'team:withdraw_debt' item.pk %}">
+                      {% csrf_token %}
+                      <button class="link-button" type="submit">Withdraw</button>
+                    </form>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty">You have not asked for a debt.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h2>Ask to borrow</h2>
+    {% if request.user.is_manager %}<p class="muted">Another manager decides on your own requests.</p>{% endif %}
+    <form class="form" method="post" novalidate>
+      {% csrf_token %}
+      {% include "includes/form_errors.html" %}
+      <div class="form-grid">
+        {% include "includes/field.html" with field=form.amount %}
+        {% include "includes/field.html" with field=form.currency %}
+        {% include "includes/field.html" with field=form.reason wide=True %}
+        {% include "includes/field.html" with field=form.repay_plan wide=True %}
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-main" type="submit">Send request</button>
+      </div>
+    </form>
+  </section>
+</div>
+
+{% if request.user.is_manager and decided %}
+  <section class="section">
+    <div class="section-head">
+      <h2>Team debts</h2>
+      {% if owing_totals %}
+        <p>Still owed to the company: {% for row in owing_totals %}<strong>{{ row.total|floatformat:"2g" }} {{ row.currency }}</strong>{% if not forloop.last %} and {% endif %}{% endfor %}</p>
+      {% endif %}
+    </div>
+    <div class="table-wrap">
+      <table class="stack">
+        <thead><tr><th>Person</th><th>Amount</th><th>Status</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+        <tbody>
+          {% for item in decided %}
+            <tr>
+              <td><strong>{{ item.person.full_name }}</strong><span class="muted">{{ item.repay_plan }}</span></td>
+              <td class="number">{{ item.amount_display }}</td>
+              <td>{% include "team/includes/status.html" with owing=True %}</td>
+              <td>
+                {% if item.status == "approved" %}
+                  <form class="row-actions" method="post" action="{% url 'team:debt_repaid' item.pk %}" data-confirm="Mark {{ item.amount_display }} from {{ item.person.full_name }} as paid back?">
+                    {% csrf_token %}
+                    <button class="btn btn-plain btn-small" type="submit">{% icon "check" %} Paid back</button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

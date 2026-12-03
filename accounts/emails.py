@@ -119,6 +119,19 @@ def send_fee_late_email(company, pause_after, how_to_pay):
     send_mail(subject, message, None, emails)
 
 
+def send_request_decision_email(item, what, detail):
+    """Tells a staff member that a manager approved or declined their leave or debt request."""
+    decision = "approved" if item.status == item.APPROVED else "declined"
+    subject = f"Your {what} was {decision}"
+    message = (
+        f"Hello {item.person.get_short_name()},\n\n"
+        f"{item.decided_by.full_name} {decision} your {what} {detail}.\n"
+    )
+    if item.manager_note:
+        message += f"\nNote: {item.manager_note}\n"
+    send_mail(subject, message, None, [item.person.email])
+
+
 def send_name_change_email(company, old_name, login_link):
     emails = [user.email for user in company.managers()]
     if not emails:

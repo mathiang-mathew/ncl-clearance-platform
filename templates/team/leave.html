@@ -1,0 +1,121 @@
+{% extends "layouts/app.html" %}
+{% load icons %}
+
+{% block title %}Leave{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Leave</h1>
+    <p>Ask for time off and follow your requests. A manager approves or declines each one, and you get an email.</p>
+  </div>
+</div>
+
+{% if request.user.is_manager %}
+  <section class="section">
+    <div class="section-head">
+      <h2>Waiting for your decision</h2>
+      <p>{{ waiting|length }} request{{ waiting|length|pluralize }}</p>
+    </div>
+    {% if waiting %}
+      <div class="table-wrap">
+        <table class="stack">
+          <thead><tr><th>Person</th><th>Days away</th><th>Reason</th><th>Decision</th></tr></thead>
+          <tbody>
+            {% for item in waiting %}
+              <tr>
+                <td><strong>{{ item.person.full_name }}</strong><span class="muted">{{ item.get_kind_display }}</span></td>
+                <td class="number"><strong>{{ item.starts_on|date:"j M" }} to {{ item.ends_on|date:"j M Y" }}</strong><span class="muted">{{ item.days }} day{{ item.days|pluralize }}</span></td>
+                <td>{{ item.reason|default:"None given" }}</td>
+                <td>{% url 'team:decide_leave' item.pk as decide_url %}{% include "team/includes/decide.html" with url=decide_url %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty">Nothing waiting. New leave requests from your team appear here.</p>
+    {% endif %}
+  </section>
+{% endif %}
+
+<div class="columns section">
+  <section>
+    <div class="section-head">
+      <h2>Your requests</h2>
+    </div>
+    {% if mine %}
+      <div class="table-wrap">
+        <table class="stack">
+          <thead><tr><th>Days away</th><th>Status</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+          <tbody>
+            {% for item in mine %}
+              <tr>
+                <td class="number">
+                  <strong>{{ item.starts_on|date:"j M" }} to {{ item.ends_on|date:"j M Y" }}</strong>
+                  <span class="muted">{{ item.get_kind_display }}, {{ item.days }} day{{ item.days|pluralize }}</span>
+                </td>
+                <td>
+                  {% include "team/includes/status.html" %}
+                  {% if item.manager_note %}<p class="muted">{{ item.manager_note }}</p>{% endif %}
+                </td>
+                <td>
+                  {% if item.is_pending %}
+                    <form class="row-actions" method="post" action="{% url 'team:withdraw_leave' item.pk %}">
+                      {% csrf_token %}
+                      <button class="link-button" type="submit">Withdraw</button>
+                    </form>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty">You have not asked for leave yet.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h2>Ask for leave</h2>
+    {% if request.user.is_manager %}<p class="muted">Another manager decides on your own requests.</p>{% endif %}
+    <form class="form" method="post" novalidate>
+      {% csrf_token %}
+      {% include "includes/form_errors.html" %}
+      <div class="form-grid">
+        {% include "includes/field.html" with field=form.kind wide=True %}
+        {% include "includes/field.html" with field=form.starts_on %}
+        {% include "includes/field.html" with field=form.ends_on %}
+        {% include "includes/field.html" with field=form.reason wide=True %}
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-main" type="submit">Send request</button>
+      </div>
+    </form>
+  </section>
+</div>
+
+{% if request.user.is_manager and decided %}
+  <section class="section">
+    <div class="section-head">
+      <h2>Decided recently</h2>
+    </div>
+    <div class="table-wrap">
+      <table class="stack">
+        <thead><tr><th>Person</th><th>Days away</th><th>Status</th><th>Decided by</th></tr></thead>
+        <tbody>
+          {% for item in decided %}
+            <tr>
+              <td><strong>{{ item.person.full_name }}</strong><span class="muted">{{ item.get_kind_display }}</span></td>
+              <td class="number">{{ item.starts_on|date:"j M" }} to {{ item.ends_on|date:"j M Y" }}</td>
+              <td>{% include "team/includes/status.html" %}</td>
+              <td>{{ item.decided_by.full_name|default:"" }}<span class="muted">{{ item.decided_at|date:"j M Y" }}</span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

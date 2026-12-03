@@ -12,8 +12,23 @@
 </div>
 
 {% if request.user.is_manager %}
-  {% if fee.needs_attention %}
+  {% if fee.needs_attention or waiting_leave or waiting_debts %}
     <div class="notices">
+      {% if waiting_leave %}
+        <div class="notice">
+          {% icon "event_available" %}
+          <span>{{ waiting_leave }} leave request{{ waiting_leave|pluralize }} waiting for your decision.</span>
+          <a href="{% url 'team:leave' %}">Decide</a>
+        </div>
+      {% endif %}
+      {% if waiting_debts %}
+        <div class="notice">
+          {% icon "payments" %}
+          <span>{{ waiting_debts }} debt request{{ waiting_debts|pluralize }} waiting for your decision.</span>
+          <a href="{% url 'team:debts' %}">Decide</a>
+        </div>
+      {% endif %}
+      {% if fee.needs_attention %}
       <div class="notice{% if fee.state != 'due_soon' %} late{% endif %}">
         {% icon "receipt_long" %}
         <span>
@@ -25,10 +40,11 @@
         </span>
         <a href="{% url 'billing:monthly_fee' %}">How to pay</a>
       </div>
+      {% endif %}
     </div>
   {% endif %}
 
-  <div class="columns">
+  <div class="columns section">
     <section class="section">
       <div class="section-head">
         <h2>Set up {{ company.name }}</h2>
@@ -88,4 +104,24 @@
     </div>
   </section>
 {% endif %}
+
+<section class="section">
+  <div class="section-head">
+    <h2>Announcements</h2>
+    <a href="{% url 'team:announcements' %}">See all</a>
+  </div>
+  {% if announcements %}
+    <ul class="board">
+      {% for announcement in announcements %}
+        <li>
+          <div class="board-head"><h3>{{ announcement.title }}</h3></div>
+          <p class="muted">{{ announcement.posted_by.full_name|default:"A manager" }}, {{ announcement.created_at|date:"j M Y" }}</p>
+          <div class="board-text">{{ announcement.message|linebreaks }}</div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="empty">No announcements yet.</p>
+  {% endif %}
+</section>
 {% endblock %}

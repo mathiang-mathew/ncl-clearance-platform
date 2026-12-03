@@ -1,0 +1,54 @@
+{% extends "layouts/app.html" %}
+{% load icons %}
+
+{% block title %}Announcements{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Announcements</h1>
+    <p>Messages from managers to everyone at {{ request.user.company.name }}. The newest also shows on the workspace.</p>
+  </div>
+</div>
+
+<div class="{% if request.user.is_manager %}columns{% endif %}">
+  <section>
+    {% if announcements %}
+      <ul class="board">
+        {% for announcement in announcements %}
+          <li>
+            <div class="board-head">
+              <h2>{{ announcement.title }}</h2>
+              {% if request.user.is_manager %}
+                <form method="post" action="{% url 'team:delete_announcement' announcement.pk %}" data-confirm="Remove this announcement for everyone?">
+                  {% csrf_token %}
+                  <button class="link-button" type="submit">Remove</button>
+                </form>
+              {% endif %}
+            </div>
+            <p class="muted">{{ announcement.posted_by.full_name|default:"A manager" }}, {{ announcement.created_at|date:"j M Y, H:i" }}</p>
+            <div class="board-text">{{ announcement.message|linebreaks }}</div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty">No announcements yet.{% if request.user.is_manager %} Post one to tell the whole team about a new rule, a holiday or a change at the border.{% endif %}</p>
+    {% endif %}
+  </section>
+
+  {% if request.user.is_manager %}
+    <section class="panel">
+      <h2>Post an announcement</h2>
+      <p class="muted">Everyone in the company sees it.</p>
+      <form class="form" method="post" novalidate>
+        {% csrf_token %}
+        {% include "includes/field.html" with field=form.title %}
+        {% include "includes/field.html" with field=form.message %}
+        <div class="form-actions">
+          <button class="btn btn-main" type="submit">{% icon "campaign" %} Post</button>
+        </div>
+      </form>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

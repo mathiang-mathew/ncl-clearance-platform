@@ -1,0 +1,10 @@
+{% comment %} The coloured status of a leave or debt request. {% endcomment %}
+{% if item.status == "pending" %}
+  <span class="tag">Waiting</span>
+{% elif item.status == "declined" %}
+  <span class="tag red">Declined</span>
+{% elif item.status == "approved" and owing %}
+  <span class="tag brand">Owing</span>
+{% else %}
+  <span class="tag green">{{ item.get_status_display }}</span>
+{% endif %}

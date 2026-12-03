@@ -3,6 +3,7 @@ from django.shortcuts import render
 from accounts.decorators import company_required
 from accounts.models import User
 from billing.fees import fee_status
+from team.models import DebtRequest, LeaveRequest
 
 
 @company_required
@@ -17,6 +18,7 @@ def home(request):
     context = {
         "company": company,
         "team": team,
+        "announcements": company.announcements.select_related("posted_by")[:2],
     }
 
     if request.user.is_manager:
@@ -46,7 +48,13 @@ def home(request):
             },
         ]
 
+        # Requests from other staff that wait for a manager. A manager's own go to another manager.
+        waiting_leave = LeaveRequest.objects.filter(company=company, status=LeaveRequest.PENDING).exclude(person=request.user).count()
+        waiting_debts = DebtRequest.objects.filter(company=company, status=DebtRequest.PENDING).exclude(person=request.user).count()
+
         context.update({
+            "waiting_leave": waiting_leave,
+            "waiting_debts": waiting_debts,
             "fee": fee_status(company),
             "open_invites": open_invites,
             "role_counts": role_counts,
