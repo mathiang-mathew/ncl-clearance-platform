@@ -38,6 +38,16 @@ class Company(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     approved_at = models.DateTimeField(null=True, blank=True)
 
+    # The monthly fee (see billing/). National Carrier Logistics' own workspace does not pay.
+    pays_fee = models.BooleanField("pays the monthly fee", default=True)
+    fee_starts_on = models.DateField(
+        null=True,
+        blank=True,
+        help_text="The day its free days end. Set when the company is approved.",
+    )
+    # Worked out from fee_starts_on and the payments. Never typed in by hand.
+    paid_until = models.DateField(null=True, blank=True)
+
     class Meta:
         verbose_name_plural = "companies"
         ordering = ["name"]

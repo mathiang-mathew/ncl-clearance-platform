@@ -12,6 +12,22 @@
 </div>
 
 {% if request.user.is_manager %}
+  {% if fee.needs_attention %}
+    <div class="notices">
+      <div class="notice{% if fee.state != 'due_soon' %} late{% endif %}">
+        {% icon "receipt_long" %}
+        <span>
+          {% if fee.state == "due_soon" %}
+            Your monthly fee is due on {{ fee.paid_until|date:"j F" }}.
+          {% else %}
+            Your monthly fee was due on {{ fee.paid_until|date:"j F" }}. Please pay soon to keep access.
+          {% endif %}
+        </span>
+        <a href="{% url 'billing:monthly_fee' %}">How to pay</a>
+      </div>
+    </div>
+  {% endif %}
+
   <div class="columns">
     <section class="section">
       <div class="section-head">

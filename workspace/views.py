@@ -2,6 +2,7 @@ from django.shortcuts import render
 
 from accounts.decorators import company_required
 from accounts.models import User
+from billing.fees import fee_status
 
 
 @company_required
@@ -46,6 +47,7 @@ def home(request):
         ]
 
         context.update({
+            "fee": fee_status(company),
             "open_invites": open_invites,
             "role_counts": role_counts,
             "setup_steps": setup_steps,

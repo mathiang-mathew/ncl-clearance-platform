@@ -11,6 +11,8 @@ from django.contrib.auth.forms import UserChangeForm, UserCreationForm
 from django.urls import reverse
 from django.utils import timezone
 
+from billing.fees import fee_status, refresh_paid_until, start_fee
+
 from .emails import (
     send_access_paused_email,
     send_access_restored_email,
@@ -33,13 +35,53 @@ class AdminUserEditForm(UserChangeForm):
         fields = "__all__"
 
 
+class FeeFilter(admin.SimpleListFilter):
+    """Lets the admin list who to pause, who is late and who is due soon."""
+
+    title = "monthly fee"
+    parameter_name = "fee"
+
+    def lookups(self, request, model_admin):
+        return [
+            ("pause_now", "Late, ready to pause"),
+            ("late", "Late, within grace days"),
+            ("due_soon", "Due within 7 days"),
+            ("paid", "Paid up"),
+            ("free", "Free"),
+        ]
+
+    def queryset(self, request, queryset):
+        if not self.value():
+            return queryset
+        wanted = [company.pk for company in queryset if fee_status(company).state == self.value()]
+        return queryset.filter(pk__in=wanted)
+
+
 @admin.register(Company)
 class CompanyAdmin(admin.ModelAdmin):
-    list_display = ["name", "status", "requested_name", "phone", "created_at"]
-    list_filter = ["status"]
+    list_display = ["name", "status", "fee_column", "requested_name", "phone", "created_at"]
+    list_filter = ["status", FeeFilter]
     search_fields = ["name", "registration_number", "phone"]
-    readonly_fields = ["created_at", "approved_at"]
+    readonly_fields = ["created_at", "approved_at", "paid_until"]
     actions = ["approve_companies", "suspend_companies", "approve_name_change", "reject_name_change"]
+
+    @admin.display(description="Monthly fee", ordering="paid_until")
+    def fee_column(self, company):
+        fee = fee_status(company)
+        if fee.state == "free":
+            return "Free"
+        if fee.state == "not_started":
+            return "Starts on approval"
+        if fee.state == "pause_now":
+            return f"{fee.days} days late, pause"
+        if fee.state == "late":
+            return f"{fee.days} day{'s' if fee.days != 1 else ''} late"
+        return f"Paid until {fee.paid_until:%d %b %Y}"
+
+    def save_model(self, request, company, form, change):
+        super().save_model(request, company, form, change)
+        # The free days or the fee setting may have changed
+        refresh_paid_until(company)
 
     @admin.action(description="Approve, or restore access after payment")
     def approve_companies(self, request, queryset):
@@ -51,7 +93,9 @@ class CompanyAdmin(admin.ModelAdmin):
             # Keep the first approval date. Restoring access is not a new approval.
             if company.approved_at is None:
                 company.approved_at = timezone.now()
+            start_fee(company)
             company.save()
+            refresh_paid_until(company)
 
             if was_paused:
                 send_access_restored_email(company, login_link)

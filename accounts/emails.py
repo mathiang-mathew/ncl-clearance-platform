@@ -64,6 +64,61 @@ def send_access_restored_email(company, login_link):
     send_mail(subject, message, None, emails)
 
 
+def long_date(day):
+    """3 January 2027"""
+    return f"{day.day} {day:%B %Y}"
+
+
+def send_payment_receipt_email(payment):
+    company = payment.company
+    emails = [user.email for user in company.managers()]
+    if not emails:
+        return
+    subject = f"Receipt {payment.receipt_number} for your {settings.PLATFORM_NAME} fee"
+    message = (
+        f"Hello,\n\n"
+        f"Thank you. We have received {payment.amount_display} from {company.name} "
+        f"by {payment.get_method_display().lower()} on {long_date(payment.paid_on)}.\n\n"
+        f"Receipt number: {payment.receipt_number}\n"
+        f"Months paid for: {payment.months}\n"
+        f"Reference: {payment.reference or 'None'}\n"
+        f"Paid until: {long_date(company.paid_until)}\n\n"
+        f"{settings.PLATFORM_OWNER}\n"
+    )
+    send_mail(subject, message, None, emails)
+
+
+def send_fee_due_soon_email(company, how_to_pay):
+    emails = [user.email for user in company.managers()]
+    if not emails:
+        return
+    subject = f"Your {settings.PLATFORM_NAME} fee is due on {long_date(company.paid_until)}"
+    message = (
+        f"Hello,\n\n"
+        f"The monthly fee for {company.name} is {settings.MONTHLY_FEE_USD} US dollars "
+        f"and is due on {long_date(company.paid_until)}.\n\n"
+        f"{how_to_pay}\n\n"
+        f"If you have already paid, thank you. You can ignore this email.\n"
+    )
+    send_mail(subject, message, None, emails)
+
+
+def send_fee_late_email(company, pause_after, how_to_pay):
+    emails = [user.email for user in company.managers()]
+    if not emails:
+        return
+    subject = f"Your {settings.PLATFORM_NAME} fee was due on {long_date(company.paid_until)}"
+    message = (
+        f"Hello,\n\n"
+        f"The monthly fee for {company.name} was due on {long_date(company.paid_until)} "
+        f"and we have not received it yet.\n\n"
+        f"Please pay by {long_date(pause_after)} to keep using {settings.PLATFORM_NAME}. "
+        f"After that date, access may be paused until the fee is paid. Your records stay safe either way.\n\n"
+        f"{how_to_pay}\n"
+    )
+    send_mail(subject, message, None, emails)
+
+
 def send_name_change_email(company, old_name, login_link):
     emails = [user.email for user in company.managers()]
     if not emails:

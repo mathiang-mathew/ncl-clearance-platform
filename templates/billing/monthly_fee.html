@@ -1,0 +1,77 @@
+{% extends "layouts/app.html" %}
+{% load icons %}
+
+{% block title %}Monthly fee{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Monthly fee</h1>
+    <p>{{ platform_name }} costs {{ monthly_fee }} US dollars a month for your whole team, however many staff you add.</p>
+  </div>
+</div>
+
+<div class="columns section">
+  <section class="panel fee-now">
+      {% if fee.state == "free" %}
+        <span class="tag green">Free</span>
+        <h2>{{ company.name }} does not pay a fee</h2>
+      {% elif fee.state == "not_started" %}
+        <span class="tag">Not started</span>
+        <h2>Your fee starts when your company is approved</h2>
+      {% elif fee.state == "paid" %}
+        <span class="tag green">Paid</span>
+        <h2>Paid until {{ fee.paid_until|date:"j F Y" }}</h2>
+        <p class="muted">Pay again before then and your team keeps working without a break.</p>
+      {% elif fee.state == "due_soon" %}
+        <span class="tag brand">Due soon</span>
+        <h2>Due on {{ fee.paid_until|date:"j F Y" }}</h2>
+        <p class="muted">{% if fee.days == 0 %}That is today.{% else %}{{ fee.days }} day{{ fee.days|pluralize }} from now.{% endif %} Pay by then and your team keeps working without a break.</p>
+      {% else %}
+        <span class="tag red">Late</span>
+        <h2>Due since {{ fee.paid_until|date:"j F Y" }}</h2>
+        {% if fee.state == "late" %}
+          <p class="muted">Please pay by {{ fee.pause_after|date:"j F Y" }}. After that, access may be paused until the fee is paid. Your records stay safe either way.</p>
+        {% else %}
+          <p class="muted">Access may be paused at any time until the fee is paid. Your records stay safe either way.</p>
+        {% endif %}
+      {% endif %}
+  </section>
+
+  <section class="panel paper">
+    <h2>How to pay</h2>
+    <p>{{ how_to_pay|linebreaksbr }}</p>
+    <p class="muted space-top">When {{ platform_owner }} receives your payment, they record it here and email your managers a receipt.</p>
+  </section>
+</div>
+
+<section class="section">
+      <div class="section-head">
+        <h2>Receipts</h2>
+        <p>{{ payments|length }} payment{{ payments|length|pluralize }}</p>
+      </div>
+      {% if payments %}
+        <div class="table-wrap">
+          <table class="stack">
+            <thead>
+              <tr><th>Receipt</th><th>Paid on</th><th>Amount</th><th>Months</th><th>Paid by</th><th>Reference</th></tr>
+            </thead>
+            <tbody>
+              {% for payment in payments %}
+                <tr>
+                  <td><strong>{{ payment.receipt_number }}</strong></td>
+                  <td class="number">{{ payment.paid_on|date:"j M Y" }}</td>
+                  <td class="number">{{ payment.amount_display }}</td>
+                  <td>{{ payment.months }} month{{ payment.months|pluralize }}</td>
+                  <td>{{ payment.get_method_display }}</td>
+                  <td class="muted">{{ payment.reference|default:"None" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="empty">No payments yet.{% if fee.paid_until %} Your first payment is due on {{ fee.paid_until|date:"j F Y" }}.{% endif %}</p>
+      {% endif %}
+</section>
+{% endblock %}

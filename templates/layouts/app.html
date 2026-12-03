@@ -43,6 +43,11 @@
         <a href="{% url 'accounts:company' %}" {% if here == 'accounts:company' %}class="here" aria-current="page"{% endif %}>
           {% icon "apartment" %} Company
         </a>
+        {% if company.pays_fee %}
+          <a href="{% url 'billing:monthly_fee' %}" {% if here == 'billing:monthly_fee' %}class="here" aria-current="page"{% endif %}>
+            {% icon "receipt_long" %} Monthly fee
+          </a>
+        {% endif %}
       {% endif %}
       <a href="{% url 'accounts:my_account' %}" {% if here == 'accounts:my_account' %}class="here" aria-current="page"{% endif %}>
         {% icon "person" %} My account

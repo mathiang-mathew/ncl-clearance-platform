@@ -958,6 +958,36 @@ td strong {
 }
 
 
+/* Money and counts line up in columns */
+.number {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.notice.late {
+  background: var(--stamp-soft);
+}
+
+.notice.late .icon {
+  color: var(--stamp);
+}
+
+.notice a {
+  margin-left: auto;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+
+/* ---------- Monthly fee ---------- */
+
+.fee-now h2 {
+  margin: 12px 0 6px;
+  font-size: clamp(26px, 3vw, 34px);
+  font-variant-numeric: tabular-nums;
+}
+
+
 /* ---------- Tablets and phones ---------- */
 
 @media (max-width: 960px) {

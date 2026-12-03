@@ -228,3 +228,10 @@ html[data-theme="dark"] .module .inlinechangelink::before {
     background-color: var(--accent);
   }
 }
+
+
+/* Total above the payments list */
+.fee-totals {
+  margin: 0 0 12px;
+  font-size: 15px;
+}

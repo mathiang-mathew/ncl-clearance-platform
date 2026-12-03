@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     # Our own apps
     "accounts",
     "workspace",
+    "billing",
 ]
 
 MIDDLEWARE = [
@@ -134,6 +135,16 @@ DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", f"{PLATFORM_NAME} <no-reply
 
 # Staff invitation links stop working after this many days
 INVITE_DAYS = 7
+
+# Monthly fee. Each agency pays one fee for its whole team (see billing/).
+# Agencies pay by bank transfer or mobile money and the platform admin records it.
+MONTHLY_FEE_USD = int(os.getenv("MONTHLY_FEE_USD", "20"))
+FREE_DAYS_FOR_NEW_AGENCIES = int(os.getenv("FREE_DAYS_FOR_NEW_AGENCIES", "30"))
+FEE_REMINDER_DAYS = 3  # we email a reminder this many days before the fee is due
+FEE_GRACE_DAYS = 7  # days a late agency keeps access before the admin should pause it
+# How agencies should pay, for example the bank account and mobile money number.
+# Shown on the monthly fee page and in reminder emails.
+FEE_PAYMENT_DETAILS = os.getenv("FEE_PAYMENT_DETAILS", "")
 
 
 # Extra protection when the site runs on HTTPS

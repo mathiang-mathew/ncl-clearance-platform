@@ -6,7 +6,7 @@
 {% block content %}
 {% if company.status == "suspended" %}
   <h1>Access is paused for {{ company.name }}</h1>
-  <p class="lead">This usually means the monthly fee is due. Contact {{ platform_owner }} to pay or to ask about it.</p>
+  <p class="lead">This usually means the monthly fee is due. {{ how_to_pay|linebreaksbr }}</p>
 
   <div class="status-line">
     {% icon "lock" %}

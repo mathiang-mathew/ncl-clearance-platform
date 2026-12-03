@@ -1,0 +1,13 @@
+{% extends "admin/change_list.html" %}
+
+{% comment %} The payments list, with the total of what is listed above the table. {% endcomment %}
+
+{% block result_list %}
+  {% if totals %}
+    <p class="fee-totals">
+      Total of this list:
+      {% for row in totals %}<strong>{{ row.total|floatformat:"2g" }} {{ row.currency }}</strong>{% if not forloop.last %} and {% endif %}{% endfor %}
+    </p>
+  {% endif %}
+  {{ block.super }}
+{% endblock %}

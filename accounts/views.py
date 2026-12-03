@@ -8,6 +8,8 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from billing.fees import how_to_pay
+
 from .decorators import manager_required
 from .emails import send_invite_email
 from .forms import (
@@ -65,7 +67,7 @@ def waiting(request):
         return redirect("admin:index")
     if company.is_approved:
         return redirect("workspace:home")
-    return render(request, "accounts/waiting.html", {"company": company})
+    return render(request, "accounts/waiting.html", {"company": company, "how_to_pay": how_to_pay()})
 
 
 # ---------- Staff and invitations ----------

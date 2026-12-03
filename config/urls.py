@@ -5,12 +5,13 @@ from django.urls import include, path
 
 admin.site.site_header = f"{settings.PLATFORM_NAME} admin"
 admin.site.site_title = settings.PLATFORM_NAME
-admin.site.index_title = "Companies, people and invitations"
+admin.site.index_title = "Companies, people, invitations and fees"
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("", include("accounts.urls")),
     path("", include("workspace.urls")),
+    path("", include("billing.urls")),
 ]
 
 # On my laptop, Django also serves uploaded logos. On the server, Nginx does it.
