@@ -2,14 +2,18 @@
 Tests for customers and the charge list. Run them with: python manage.py test
 """
 
+from datetime import timedelta
 from decimal import Decimal
 
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts.models import Company, User
+from money import cash
+from money.models import BankAccount, CashEntry
 
-from .models import Charge, Customer
+from .models import Charge, Customer, Operation, OperationPayment
 
 PASSWORD = "Border-post-2026"
 
@@ -107,3 +111,155 @@ class ChargeTests(BookTestCase):
         self.client.force_login(self.manager)
         response = self.client.post(reverse("book:charges"), {"name": "Refund", "currency": "SSP", "usual_amount": "-5"})
         self.assertContains(response, "cannot be below zero")
+
+
+class BusinessBookTests(BookTestCase):
+    """The Business Book, built to work like NimOps."""
+
+    def setUp(self):
+        super().setUp()
+        from . import operations
+
+        operations.load_standard_charges(self.company)
+        self.ops = operations
+        self.today = timezone.localdate()
+
+    def new_operation(self, user=None, **extra):
+        """Posts the new operation form. Every needed charge gets 1000 unless extra says otherwise."""
+        data = {"day": self.today.isoformat(), "truck_number": "uax 123b", "status": "in_progress", "new_customer": "Kenyi Traders"}
+        for charge in self.company.charges.filter(kind=Charge.ONCE):
+            data[f"charge_{charge.pk}"] = "1000"
+        data.update(extra)
+        self.client.force_login(user or self.officer)
+        self.client.post(reverse("book:new_operation"), data, follow=True)
+        return Operation.objects.latest("pk")
+
+    def test_standard_charges_load_once(self):
+        self.assertEqual(self.company.charges.filter(kind=Charge.ONCE, required=True).count(), 16)
+        self.assertEqual(self.ops.load_standard_charges(self.company), 0)
+
+    def test_new_operation_gets_a_reference_and_its_charges(self):
+        first = self.new_operation()
+        second = self.new_operation(truck_number="UBF 902K")
+
+        self.assertEqual(first.reference, f"NCL-{self.today.year}-000001")
+        self.assertEqual(second.number, 2)
+        self.assertEqual(first.truck_number, "UAX 123B")
+        self.assertEqual(first.customer.name, "Kenyi Traders")
+        self.assertEqual(second.customer, first.customer)  # the same consignee is not added twice
+        self.assertEqual(first.charges.count(), 17)
+        self.assertEqual(self.ops.money_rows(first)[0]["charged"], Decimal("17000"))
+
+    def test_record_is_incomplete_until_every_needed_charge_has_a_value(self):
+        tariff = self.company.charges.get(name="Tariff")
+        operation = self.new_operation(**{f"charge_{tariff.pk}": ""})
+        self.assertEqual(self.ops.missing_counts(self.company, [operation])[operation.pk], 1)
+
+        page = self.client.get(reverse("book:operation", args=[operation.pk]))
+        self.assertContains(page, "1 needed charge still empty: Tariff")
+
+        # 0 counts as filled in
+        data = {"day": self.today.isoformat(), "truck_number": "UAX 123B", "status": "in_progress",
+                "customer": operation.customer.pk, f"charge_{tariff.pk}": "0"}
+        for charge in self.company.charges.filter(kind=Charge.ONCE).exclude(pk=tariff.pk):
+            data[f"charge_{charge.pk}"] = "1000"
+        self.client.post(reverse("book:edit_operation", args=[operation.pk]), data)
+        self.assertEqual(self.ops.missing_counts(self.company, [operation])[operation.pk], 0)
+
+    def test_dated_entries_can_lower_the_total(self):
+        operation = self.new_operation()
+        agent_fee = self.company.charges.get(name="Agent Fee")
+        adjustment = self.company.charges.get(name="Adjustment")
+        url = reverse("book:operation", args=[operation.pk])
+        self.client.post(url, {"action": "entry", "charge": agent_fee.pk, "day": self.today.isoformat(), "amount": "50"})
+        self.client.post(url, {"action": "entry", "charge": adjustment.pk, "day": self.today.isoformat(),
+                               "amount": "-2000", "remarks": "Discount agreed"})
+        rows = {row["currency"]: row for row in self.ops.money_rows(operation)}
+        self.assertEqual(rows["USD"]["charged"], Decimal("50"))
+        self.assertEqual(rows["SSP"]["charged"], Decimal("15000"))
+
+    def test_cash_payment_goes_into_the_cash_book_and_lowers_what_is_owed(self):
+        operation = self.new_operation()
+        self.client.force_login(self.finance)
+        self.client.post(reverse("book:operation", args=[operation.pk]), {
+            "action": "payment", "paid_on": self.today.isoformat(), "amount": "10000", "currency": "SSP", "method": "cash",
+        })
+        payment = OperationPayment.objects.get()
+        self.assertEqual(payment.cash_entry.category, "truck")
+        self.assertEqual(cash.balance(self.company, "SSP", self.today), Decimal("10000"))
+        self.assertEqual(self.ops.money_rows(operation)[0]["owed"], Decimal("7000"))
+
+        # The cash book cannot remove it on its own. The operation page removes both.
+        self.assertEqual(self.client.post(reverse("money:delete_cash_entry", args=[payment.cash_entry.pk])).status_code, 403)
+        self.client.post(reverse("book:delete_operation_payment", args=[payment.pk]))
+        self.assertFalse(CashEntry.objects.exists())
+
+    def test_bank_payment_needs_an_account_in_the_same_currency(self):
+        operation = self.new_operation()
+        usd_account = BankAccount.objects.create(
+            company=self.company, bank_name="Equity Bank", account_name="NCL", account_number="1", currency="USD"
+        )
+        self.client.force_login(self.finance)
+        url = reverse("book:operation", args=[operation.pk])
+        response = self.client.post(url, {
+            "action": "payment", "paid_on": self.today.isoformat(), "amount": "5000", "currency": "SSP",
+            "method": "bank", "bank_account": usd_account.pk,
+        })
+        self.assertContains(response, "This account holds USD")
+
+        self.client.post(url, {
+            "action": "payment", "paid_on": self.today.isoformat(), "amount": "200", "currency": "USD",
+            "method": "bank", "bank_account": usd_account.pk, "reference": "EQB-1",
+        })
+        self.assertEqual(usd_account.balance(), Decimal("200"))
+        entry = usd_account.entries.get()
+        self.client.post(reverse("money:delete_bank_entry", args=[entry.pk]))
+        self.assertTrue(usd_account.entries.exists())  # the bank page sends you to the operation instead
+
+    def test_cash_payment_on_a_closed_day_is_refused(self):
+        operation = self.new_operation()
+        yesterday = self.today - timedelta(days=1)
+        cash.close_day(self.company, yesterday, Decimal("0"), Decimal("0"), self.finance)
+        self.client.force_login(self.finance)
+        response = self.client.post(reverse("book:operation", args=[operation.pk]), {
+            "action": "payment", "paid_on": yesterday.isoformat(), "amount": "100", "currency": "SSP", "method": "cash",
+        })
+        self.assertContains(response, "cash book for that day is closed")
+        self.assertFalse(OperationPayment.objects.exists())
+
+    def test_field_officers_record_operations_but_not_payments(self):
+        operation = self.new_operation(user=self.officer)
+        response = self.client.post(reverse("book:operation", args=[operation.pk]), {
+            "action": "payment", "paid_on": self.today.isoformat(), "amount": "100", "currency": "SSP", "method": "cash",
+        })
+        self.assertEqual(response.status_code, 403)
+
+    def test_filters_export_and_separate_companies(self):
+        self.new_operation(truck_number="UAX 123B")
+        self.new_operation(truck_number="KCA 456Z", new_customer="Lado Hardware", status="released")
+        book = reverse("book:business_book")
+
+        page = self.client.get(book, {"truck": "uax"})
+        self.assertContains(page, "UAX 123B")
+        self.assertNotContains(page, "KCA 456Z")
+        page = self.client.get(book, {"consignee": "lado", "status": "released", "month": self.today.strftime("%Y-%m")})
+        self.assertContains(page, "KCA 456Z")
+        self.assertNotContains(page, "UAX 123B")
+
+        export = self.client.get(reverse("book:export_business_book"))
+        self.assertIn(f"NCL-{self.today.year}-000001", export.content.decode())
+
+        theirs = self.new_operation(user=self.other_manager, truck_number="SECRET 1")
+        self.client.force_login(self.officer)
+        self.assertNotContains(self.client.get(book), "SECRET 1")
+        self.assertEqual(self.client.get(reverse("book:operation", args=[theirs.pk])).status_code, 404)
+
+    def test_border_spending_shows_on_the_operation(self):
+        operation = self.new_operation()
+        self.client.post(reverse("money:field_ledger"), {
+            "day": self.today.isoformat(), "amount": "3000", "currency": "SSP",
+            "description": "Parking at the border", "operation": operation.pk,
+        })
+        page = self.client.get(reverse("book:operation", args=[operation.pk]))
+        self.assertContains(page, "Parking at the border")
+        self.assertEqual(self.ops.money_rows(operation)[0]["spent"], Decimal("3000"))

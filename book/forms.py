@@ -1,6 +1,9 @@
 from django import forms
+from django.utils import timezone
 
-from .models import Charge, Customer
+from money.models import BankAccount
+
+from .models import CURRENCY_CHOICES, Charge, Customer, Operation, OperationPayment
 
 
 class CompanyNameForm(forms.ModelForm):
@@ -33,16 +36,195 @@ class CustomerForm(CompanyNameForm):
         help_texts = {"town": "Or country, if they are outside South Sudan."}
 
 
-class ChargeForm(CompanyNameForm):
-    duplicate_message = "A charge with this name is already on your list."
-
+class ChargeForm(forms.ModelForm):
     class Meta:
         model = Charge
-        fields = ["name", "currency", "usual_amount", "notes"]
+        fields = ["name", "currency", "kind", "required", "usual_amount", "sort_order", "notes"]
         labels = {"name": "Charge name"}
+        help_texts = {"sort_order": "Lower numbers come first on the truck form."}
+
+    def __init__(self, *args, company, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.company = company
+        # Sensible choices if these are left out
+        self.fields["kind"].required = False
+        self.fields["sort_order"].required = False
+
+    def clean_name(self):
+        return " ".join(self.cleaned_data["name"].split())
+
+    def clean_kind(self):
+        return self.cleaned_data.get("kind") or Charge.ONCE
+
+    def clean_sort_order(self):
+        return self.cleaned_data.get("sort_order") or 0
 
     def clean_usual_amount(self):
         amount = self.cleaned_data.get("usual_amount")
         if amount is not None and amount < 0:
             raise forms.ValidationError("The amount cannot be below zero.")
         return amount
+
+    def clean(self):
+        cleaned = super().clean()
+        name, currency = cleaned.get("name"), cleaned.get("currency")
+        # The same name can be used once in SSP and once in USD, like E-permit
+        if name and currency:
+            same = self.company.charges.filter(name__iexact=name, currency=currency)
+            if self.instance.pk:
+                same = same.exclude(pk=self.instance.pk)
+            if same.exists():
+                self.add_error("name", f"A charge with this name is already on your {currency} list.")
+        if cleaned.get("kind") == Charge.DATED:
+            cleaned["required"] = False
+        return cleaned
+
+
+class OperationForm(forms.ModelForm):
+    """
+    Add or edit an operation in the Business Book, like the NimOps form:
+    the details, then one box for each "once per truck" charge.
+    """
+
+    new_customer = forms.CharField(
+        label="Or a new consignee",
+        max_length=150,
+        required=False,
+        help_text="Type a name here if the consignee is not on your customer list yet.",
+    )
+
+    class Meta:
+        model = Operation
+        fields = ["day", "truck_number", "container_number", "customer", "new_customer", "goods", "facilitator", "comment", "status"]
+        widgets = {"day": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
+        help_texts = {"truck_number": "3 to 50 letters, numbers, spaces, hyphens or slashes. For example: UAX 123B."}
+
+    def __init__(self, *args, company, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.company = company
+        self.fields["customer"].queryset = company.customers.filter(is_active=True).order_by("name")
+        self.fields["customer"].empty_label = "Choose a consignee"
+
+        # One box per "once per truck" charge, filled with what the operation already has
+        self.once_charges = list(company.charges.filter(is_active=True, kind=Charge.ONCE))
+        saved = {}
+        if self.instance.pk:
+            saved = {row.charge_id: row.amount for row in self.instance.charges.filter(charge__in=self.once_charges)}
+        for charge in self.once_charges:
+            self.fields[self.charge_field(charge)] = forms.DecimalField(
+                label=charge.name,
+                max_digits=14,
+                decimal_places=2,
+                required=False,
+                initial=saved.get(charge.pk),
+                # data-required lets the page count the needed boxes that are still empty
+                widget=forms.NumberInput(attrs={"step": "any", "data-required": "1" if charge.required else "0"}),
+            )
+
+    @staticmethod
+    def charge_field(charge):
+        return f"charge_{charge.pk}"
+
+    def charge_groups(self):
+        """The charge boxes per currency, for showing them in two sections."""
+        groups = {}
+        for charge in self.once_charges:
+            groups.setdefault(charge.currency, []).append((charge, self[self.charge_field(charge)]))
+        return groups
+
+    def clean_truck_number(self):
+        # "uax123b " and "UAX 123B" should look the same in the book
+        number = " ".join(self.cleaned_data["truck_number"].upper().split())
+        if len(number) < 3 or any(not (letter.isalnum() or letter in " -/") for letter in number):
+            raise forms.ValidationError("Use 3 to 50 letters, numbers, spaces, hyphens or slashes.")
+        return number
+
+    def clean_container_number(self):
+        return " ".join(self.cleaned_data["container_number"].upper().split())
+
+    def clean(self):
+        cleaned = super().clean()
+        new_name = " ".join(cleaned.get("new_customer", "").split())
+        if cleaned.get("customer") and new_name:
+            self.add_error("new_customer", "Choose a consignee from the list or type a new one, not both.")
+        cleaned["new_customer"] = new_name
+        return cleaned
+
+    def charge_values(self):
+        return {charge: self.cleaned_data.get(self.charge_field(charge)) for charge in self.once_charges}
+
+    def save(self, commit=True):
+        operation = super().save(commit=False)
+        new_name = self.cleaned_data["new_customer"]
+        if new_name:
+            # Use the existing customer if the name is already on the list
+            operation.customer = (
+                self.company.customers.filter(name__iexact=new_name).first()
+                or Customer.objects.create(company=self.company, name=new_name)
+            )
+        if commit:
+            operation.save()
+        return operation
+
+
+class DatedEntryForm(forms.Form):
+    """A dated entry on an operation, like an E-permit, an agent fee or an adjustment."""
+
+    charge = forms.ModelChoiceField(queryset=Charge.objects.none(), label="What")
+    day = forms.DateField(label="Date", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
+    amount = forms.DecimalField(
+        max_digits=14,
+        decimal_places=2,
+        help_text="Put a minus in front for an adjustment that lowers the total, like -5000.",
+    )
+    remarks = forms.CharField(max_length=200, required=False)
+
+    def __init__(self, *args, company, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["charge"].queryset = company.charges.filter(is_active=True, kind=Charge.DATED)
+        self.fields["charge"].label_from_instance = lambda charge: f"{charge.name} ({charge.currency})"
+        self.fields["charge"].empty_label = "Choose one"
+
+    def clean_day(self):
+        day = self.cleaned_data["day"]
+        if day > timezone.localdate():
+            raise forms.ValidationError("The date cannot be in the future.")
+        return day
+
+
+class OperationPaymentForm(forms.ModelForm):
+    bank_account = forms.ModelChoiceField(queryset=BankAccount.objects.none(), required=False)
+
+    class Meta:
+        model = OperationPayment
+        fields = ["paid_on", "amount", "currency", "method", "bank_account", "reference"]
+        widgets = {"paid_on": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
+        labels = {"paid_on": "Day paid"}
+
+    def __init__(self, *args, company, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["bank_account"].queryset = company.bank_accounts.filter(is_active=True)
+        self.fields["bank_account"].empty_label = "Only for bank payments"
+        self.fields["currency"].choices = CURRENCY_CHOICES  # SSP first, no empty choice
+
+    def clean_amount(self):
+        amount = self.cleaned_data["amount"]
+        if amount <= 0:
+            raise forms.ValidationError("The amount must be more than zero.")
+        return amount
+
+    def clean_paid_on(self):
+        day = self.cleaned_data["paid_on"]
+        if day > timezone.localdate():
+            raise forms.ValidationError("The day cannot be in the future.")
+        return day
+
+    def clean(self):
+        cleaned = super().clean()
+        account = cleaned.get("bank_account")
+        if cleaned.get("method") == OperationPayment.BANK:
+            if not account:
+                self.add_error("bank_account", "Choose the bank account it was paid into.")
+            elif cleaned.get("currency") and account.currency != cleaned["currency"]:
+                self.add_error("bank_account", f"This account holds {account.currency}. Choose an account in {cleaned['currency']}.")
+        return cleaned

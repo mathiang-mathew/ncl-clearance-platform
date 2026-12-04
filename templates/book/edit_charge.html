@@ -20,7 +20,15 @@
       {% csrf_token %}
       {% include "includes/field.html" with field=form.name %}
       {% include "includes/field.html" with field=form.currency %}
+      {% include "includes/field.html" with field=form.kind %}
+      <div class="field check-field">
+        <label for="{{ form.required.id_for_label }}">
+          {{ form.required }}
+          <span><strong>Needed on every truck</strong><span class="help">{{ form.required.help_text }}</span></span>
+        </label>
+      </div>
       {% include "includes/field.html" with field=form.usual_amount %}
+      {% include "includes/field.html" with field=form.sort_order %}
       {% include "includes/field.html" with field=form.notes %}
       <div class="form-actions">
         <button class="btn btn-main" type="submit">Save charge</button>

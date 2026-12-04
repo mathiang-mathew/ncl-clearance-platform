@@ -1,0 +1,66 @@
+{% extends "layouts/app.html" %}
+{% load icons %}
+
+{% block title %}{% if operation %}Edit {{ operation.reference }}{% else %}New operation{% endif %}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="back-link" href="{% if operation %}{% url 'book:operation' operation.pk %}{% else %}{% url 'book:business_book' %}{% endif %}">{% if operation %}{{ operation.reference }}{% else %}Business Book{% endif %}</a>
+    <h1>{% if operation %}Edit {{ operation.reference }}{% else %}New operation{% endif %}</h1>
+    {% if not operation %}<p>A reference like NCL-2026-000123 is given when you save. Dated entries, like an E-permit, are added on the operation's page after that.</p>{% endif %}
+  </div>
+</div>
+
+<form class="form" method="post" novalidate>
+  {% csrf_token %}
+  {% include "includes/form_errors.html" %}
+
+  <section class="panel section">
+    <h2>Details</h2>
+    <div class="form-grid space-top">
+      {% include "includes/field.html" with field=form.day %}
+      {% include "includes/field.html" with field=form.truck_number %}
+      {% include "includes/field.html" with field=form.container_number %}
+      {% include "includes/field.html" with field=form.status %}
+      {% include "includes/field.html" with field=form.customer %}
+      {% include "includes/field.html" with field=form.new_customer %}
+      {% include "includes/field.html" with field=form.goods %}
+      {% include "includes/field.html" with field=form.facilitator %}
+      {% include "includes/field.html" with field=form.comment wide=True %}
+    </div>
+  </section>
+
+  {% for currency, boxes in form.charge_groups.items %}
+    <section class="panel section" data-charge-group>
+      <div class="section-head">
+        <h2>{{ currency }} charges</h2>
+        <p>Type 0 where there is no charge.</p>
+      </div>
+      <div class="charge-grid">
+        {% for charge, box in boxes %}
+          <div class="field{% if box.errors %} has-error{% endif %}">
+            <label for="{{ box.id_for_label }}">{{ charge.name }}{% if not charge.required %} <span class="muted">(optional)</span>{% endif %}</label>
+            {{ box }}
+            {% for error in box.errors %}<p class="error-text">{{ error }}</p>{% endfor %}
+          </div>
+        {% endfor %}
+      </div>
+      <p class="charge-total">
+        Total <strong data-total>0.00</strong> {{ currency }}
+        <span class="muted" data-missing></span>
+      </p>
+    </section>
+  {% empty %}
+    <section class="panel paper section">
+      <h2>No charges set up yet</h2>
+      <p class="muted">Charges are typed in here once your charge list is ready. {% if request.user.is_manager or request.user.role == "finance_officer" %}<a href="{% url 'book:charges' %}">Set up the charge list</a>, which can start from the standard Nimule charges.{% else %}A manager or finance officer sets them up.{% endif %}</p>
+    </section>
+  {% endfor %}
+
+  <div class="form-actions section">
+    <button class="btn btn-main" type="submit">{% if operation %}Save changes{% else %}Save operation{% endif %}</button>
+    <a class="btn btn-plain" href="{% if operation %}{% url 'book:operation' operation.pk %}{% else %}{% url 'book:business_book' %}{% endif %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

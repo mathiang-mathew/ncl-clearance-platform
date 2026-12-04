@@ -1,0 +1,8 @@
+{% comment %} The coloured status of an operation. {% endcomment %}
+{% if operation.status == "released" %}
+  <span class="tag green">Released</span>
+{% elif operation.status == "on_hold" %}
+  <span class="tag red">On hold</span>
+{% else %}
+  <span class="tag brand">In progress</span>
+{% endif %}

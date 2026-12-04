@@ -1,5 +1,5 @@
 """
-Pages for customers and the charge list.
+Pages for the Business Book (operations), customers and the charge list.
 
 Everyone in the company can see both lists.
 - Customers: anyone can add or edit one, since field officers meet them at the border.
@@ -8,18 +8,25 @@ Everyone in the company can see both lists.
   because the amounts affect what customers are asked to pay.
 """
 
+import csv
+from datetime import date
+
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Q
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from accounts.decorators import company_required, manager_required
 from accounts.models import User
+from money import cash
 
-from .forms import ChargeForm, CustomerForm
-from .models import Charge, Customer
+from . import operations
+from .forms import ChargeForm, CustomerForm, DatedEntryForm, OperationForm, OperationPaymentForm
+from .models import Charge, Customer, Operation, OperationCharge, OperationPayment
 
 
 def can_manage_charges(user):
@@ -107,7 +114,7 @@ def charges(request):
     return render(request, "book/charges.html", {
         "form": form,
         "can_manage": can_manage,
-        "charges": company.charges.order_by("-is_active", "currency", "name"),
+        "charges": company.charges.order_by("-is_active", "currency", "sort_order", "name"),
     })
 
 
@@ -133,3 +140,217 @@ def edit_charge(request, pk):
             return redirect("book:charges")
 
     return render(request, "book/edit_charge.html", {"charge": charge, "form": form})
+
+
+@require_POST
+@company_required
+def load_standard_charges(request):
+    if not can_manage_charges(request.user):
+        raise PermissionDenied
+    added = operations.load_standard_charges(request.user.company)
+    messages.success(request, f"Added {added} standard charge{'s' if added != 1 else ''}. Change or switch off any you do not use.")
+    return redirect("book:charges")
+
+
+# ---------- Business Book ----------
+
+def filtered_operations(request):
+    """The operations matching the filters at the top of the book, like NimOps: truck, consignee, month, status."""
+    company = request.user.company
+    found = company.operations.select_related("customer")
+    filters = {
+        "truck": request.GET.get("truck", "").strip(),
+        "consignee": request.GET.get("consignee", "").strip(),
+        "month": request.GET.get("month", "").strip(),
+        "status": request.GET.get("status", ""),
+    }
+    if filters["truck"]:
+        found = found.filter(truck_number__istartswith=filters["truck"])
+    if filters["consignee"]:
+        found = found.filter(customer__name__icontains=filters["consignee"])
+    if filters["month"]:
+        # From a month box, like 2026-12
+        try:
+            first = date.fromisoformat(filters["month"] + "-01")
+            found = found.filter(day__year=first.year, day__month=first.month)
+        except ValueError:
+            filters["month"] = ""
+    if filters["status"] in dict(Operation.STATUS_CHOICES):
+        found = found.filter(status=filters["status"])
+    else:
+        filters["status"] = ""
+    return found, filters
+
+
+@company_required
+def business_book(request):
+    company = request.user.company
+    found, filters = filtered_operations(request)
+    page = Paginator(operations.with_totals(found), 50).get_page(request.GET.get("page"))
+
+    missing = operations.missing_counts(company, page.object_list)
+    for operation in page.object_list:
+        operation.missing = missing[operation.pk]
+        operation.owed_ssp = operation.charged_ssp - operation.paid_ssp
+        operation.owed_usd = operation.charged_usd - operation.paid_usd
+
+    return render(request, "book/business_book.html", {
+        "page": page,
+        "filters": filters,
+        "statuses": Operation.STATUS_CHOICES,
+        "query": request.GET.urlencode(),
+        "owed": operations.owed_by_customers(company),
+        "in_progress": company.operations.filter(status=Operation.IN_PROGRESS).count(),
+    })
+
+
+@company_required
+def export_business_book(request):
+    """The operations in the current filter, as a file that opens in Excel."""
+    found, filters = filtered_operations(request)
+    response = HttpResponse(content_type="text/csv")
+    response["Content-Disposition"] = f'attachment; filename="business-book-{timezone.localdate()}.csv"'
+    writer = csv.writer(response)
+    writer.writerow([
+        "Reference", "Date", "Truck", "Container no.", "Consignee", "Type of goods", "Facilitator",
+        "SSP charges", "SSP paid", "SSP owed", "USD charges", "USD paid", "USD owed", "Status", "Comment",
+    ])
+    for operation in operations.with_totals(found):
+        writer.writerow([
+            operation.reference, operation.day.isoformat(), operation.truck_number, operation.container_number,
+            operation.customer.name if operation.customer else "", operation.goods, operation.facilitator,
+            operation.charged_ssp, operation.paid_ssp, operation.charged_ssp - operation.paid_ssp,
+            operation.charged_usd, operation.paid_usd, operation.charged_usd - operation.paid_usd,
+            operation.get_status_display(), operation.comment,
+        ])
+    return response
+
+
+@company_required
+def new_operation(request):
+    company = request.user.company
+    form = OperationForm(company=company, initial={"day": timezone.localdate()})
+
+    if request.method == "POST":
+        form = OperationForm(request.POST, company=company)
+        if form.is_valid():
+            operation = operations.create(form.save(commit=False), company, request.user)
+            operations.save_once_charges(operation, form.charge_values(), request.user)
+            messages.success(request, f"{operation.reference} saved for truck {operation.truck_number}.")
+            return redirect("book:operation", pk=operation.pk)
+
+    return render(request, "book/operation_form.html", {"form": form})
+
+
+@company_required
+def edit_operation(request, pk):
+    company = request.user.company
+    operation = get_object_or_404(Operation, pk=pk, company=company)
+    form = OperationForm(instance=operation, company=company)
+
+    if request.method == "POST":
+        form = OperationForm(request.POST, instance=operation, company=company)
+        if form.is_valid():
+            form.save()
+            operations.save_once_charges(operation, form.charge_values(), request.user)
+            messages.success(request, f"Saved {operation.reference}.")
+            return redirect("book:operation", pk=operation.pk)
+
+    return render(request, "book/operation_form.html", {"form": form, "operation": operation})
+
+
+@company_required
+def operation_page(request, pk):
+    company = request.user.company
+    operation = get_object_or_404(Operation.objects.select_related("customer", "created_by"), pk=pk, company=company)
+    handles_money = can_manage_charges(request.user)
+    today = timezone.localdate()
+    entry_form = DatedEntryForm(company=company, initial={"day": today})
+    payment_form = OperationPaymentForm(company=company, initial={"paid_on": today})
+
+    if request.method == "POST":
+        action = request.POST.get("action")
+
+        if action == "status":
+            if request.POST.get("status") in dict(Operation.STATUS_CHOICES):
+                operation.status = request.POST["status"]
+                operation.save()
+                messages.success(request, f"{operation.reference} is now {operation.get_status_display().lower()}.")
+            return redirect("book:operation", pk=operation.pk)
+
+        if action == "entry":
+            entry_form = DatedEntryForm(request.POST, company=company)
+            if entry_form.is_valid():
+                charge = entry_form.cleaned_data["charge"]
+                OperationCharge.objects.create(
+                    operation=operation,
+                    charge=charge,
+                    name=charge.name,
+                    currency=charge.currency,
+                    amount=entry_form.cleaned_data["amount"],
+                    day=entry_form.cleaned_data["day"],
+                    remarks=entry_form.cleaned_data["remarks"],
+                    created_by=request.user,
+                )
+                messages.success(request, f"{charge.name} added.")
+                return redirect("book:operation", pk=operation.pk)
+
+        if action == "payment":
+            # Money coming in is for managers and finance officers
+            if not handles_money:
+                raise PermissionDenied
+            payment_form = OperationPaymentForm(request.POST, company=company)
+            if payment_form.is_valid():
+                payment = payment_form.save(commit=False)
+                payment.operation = operation
+                if payment.method == OperationPayment.CASH and not cash.can_record_on(company, payment.paid_on):
+                    payment_form.add_error("paid_on", "The cash book for that day is closed. Pick a later day.")
+                else:
+                    operations.record_payment(payment, request.user, payment_form.cleaned_data.get("bank_account"))
+                    place = "the cash book" if payment.method == OperationPayment.CASH else "the bank account"
+                    messages.success(request, f"Payment recorded. It is in {place} too.")
+                    return redirect("book:operation", pk=operation.pk)
+
+    once_ids = set(company.charges.filter(kind=Charge.ONCE).values_list("pk", flat=True))
+    charges = list(operation.charges.select_related("created_by"))
+    missing = [charge for charge in operations.required_charges(company) if charge.pk not in {row.charge_id for row in charges}]
+
+    return render(request, "book/operation.html", {
+        "operation": operation,
+        "money": operations.money_rows(operation),
+        "once_charges": [row for row in charges if row.charge_id in once_ids],
+        "dated_entries": [row for row in charges if row.charge_id not in once_ids],
+        "missing": missing,
+        "payments": operation.payments.select_related("received_by", "bank_entry__account"),
+        "spending": operation.field_entries.filter(kind="spent").select_related("officer"),
+        "statuses": Operation.STATUS_CHOICES,
+        "entry_form": entry_form,
+        "payment_form": payment_form,
+        "handles_money": handles_money,
+    })
+
+
+@require_POST
+@company_required
+def delete_operation_charge(request, pk):
+    entry = get_object_or_404(OperationCharge, pk=pk, operation__company=request.user.company)
+    if not (request.user.is_manager or entry.created_by == request.user):
+        raise PermissionDenied
+    entry.delete()
+    messages.success(request, f"{entry.name} removed.")
+    return redirect("book:operation", pk=entry.operation_id)
+
+
+@require_POST
+@company_required
+def delete_operation_payment(request, pk):
+    company = request.user.company
+    payment = get_object_or_404(OperationPayment, pk=pk, operation__company=company)
+    if not can_manage_charges(request.user):
+        raise PermissionDenied
+    if payment.cash_entry and not cash.can_record_on(company, payment.cash_entry.day):
+        messages.error(request, "This cash payment is on a day that is now closed in the cash book, so it cannot be removed.")
+    else:
+        operations.remove_payment(payment)
+        messages.success(request, "Payment removed, together with its cash book or bank entry.")
+    return redirect("book:operation", pk=payment.operation_id)

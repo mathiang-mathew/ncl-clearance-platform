@@ -1,4 +1,7 @@
+from datetime import timedelta
+
 from django import forms
+from django.db.models import Q
 from django.utils import timezone
 
 from accounts.models import User
@@ -52,12 +55,26 @@ class BankEntryForm(forms.ModelForm):
         return not_in_future(self.cleaned_data["day"])
 
 
+def recent_operations(company):
+    """Operations a field officer might be paying for: still in progress, or from the last 60 days."""
+    from book.models import Operation
+
+    since = timezone.localdate() - timedelta(days=60)
+    return company.operations.filter(Q(status=Operation.IN_PROGRESS) | Q(day__gte=since)).order_by("-day", "-number")
+
+
+def operation_field(field, company):
+    field.queryset = recent_operations(company)
+    field.label_from_instance = lambda operation: f"{operation.truck_number}, {operation.reference}"
+    field.empty_label = "Not for one truck"
+
+
 class FieldEntryForm(forms.ModelForm):
     """For managers and finance officers: give money, take it back, or note spending for an officer."""
 
     class Meta:
         model = FieldEntry
-        fields = ["officer", "kind", "day", "amount", "currency", "description"]
+        fields = ["officer", "kind", "day", "amount", "currency", "description", "operation"]
         labels = {"kind": "What happened"}
         widgets = {"day": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
         help_texts = {"description": "For example: Border charges for truck UAX 123B."}
@@ -68,6 +85,7 @@ class FieldEntryForm(forms.ModelForm):
         self.fields["officer"].label_from_instance = lambda person: person.full_name
         self.fields["officer"].empty_label = "Choose an officer"
         self.fields["kind"].choices = [("", "Choose one")] + FieldEntry.KIND_CHOICES
+        operation_field(self.fields["operation"], company)
 
     def clean_day(self):
         return not_in_future(self.cleaned_data["day"])
@@ -78,10 +96,14 @@ class SpentForm(forms.ModelForm):
 
     class Meta:
         model = FieldEntry
-        fields = ["day", "amount", "currency", "description"]
+        fields = ["day", "amount", "currency", "description", "operation"]
         labels = {"description": "What it was for"}
         widgets = {"day": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
         help_texts = {"description": "For example: Border charges for truck UAX 123B."}
+
+    def __init__(self, *args, company, **kwargs):
+        super().__init__(*args, **kwargs)
+        operation_field(self.fields["operation"], company)
 
     def clean_day(self):
         return not_in_future(self.cleaned_data["day"])

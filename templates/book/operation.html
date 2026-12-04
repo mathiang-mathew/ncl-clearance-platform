@@ -1,0 +1,232 @@
+{% extends "layouts/app.html" %}
+{% load icons %}
+
+{% block title %}{{ operation.reference }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="back-link" href="{% url 'book:business_book' %}">Business Book</a>
+    <h1>{{ operation.truck_number }}</h1>
+    <p>{{ operation.reference }}, {{ operation.day|date:"j F Y" }}{% if operation.customer %}, for {{ operation.customer.name }}{% endif %}</p>
+  </div>
+  <div class="head-actions">
+    {% include "book/includes/status.html" %}
+    <a class="btn btn-plain" href="{% url 'book:edit_operation' operation.pk %}">{% icon "edit" %} Edit</a>
+  </div>
+</div>
+
+{% if missing %}
+  <div class="notices">
+    <div class="notice late">
+      {% icon "info" %}
+      <span>{{ missing|length }} needed charge{{ missing|length|pluralize }} still empty: {% for charge in missing %}{{ charge.name }}{% if not forloop.last %}, {% endif %}{% endfor %}. Type 0 where there is no charge.</span>
+      <a href="{% url 'book:edit_operation' operation.pk %}">Fill in</a>
+    </div>
+  </div>
+{% endif %}
+
+<div class="money-cards section">
+  {% for row in money %}
+    <div class="money-card">
+      <p class="money-card-label">{% if row.owed > 0 %}{{ row.currency }} still owed{% elif row.owed < 0 %}{{ row.currency }} paid too much{% else %}{{ row.currency }} owed{% endif %}</p>
+      <p class="money-card-total{% if row.owed > 0 %} short{% endif %}">{{ row.plain|floatformat:"2g" }}</p>
+      <dl>
+        <div><dt>Charges</dt><dd>{{ row.charged|floatformat:"2g" }}</dd></div>
+        <div><dt>Paid</dt><dd>{{ row.paid|floatformat:"2g" }}</dd></div>
+        <div><dt>Spent at the border</dt><dd>{{ row.spent|floatformat:"2g" }}</dd></div>
+      </dl>
+    </div>
+  {% endfor %}
+</div>
+
+<div class="columns section">
+  <div>
+    <section class="section">
+      <dl class="details">
+        <div><dt>Container no.</dt><dd>{{ operation.container_number|default:"None" }}</dd></div>
+        <div><dt>Consignee</dt><dd>{% if operation.customer %}<a href="{% url 'book:edit_customer' operation.customer.pk %}">{{ operation.customer.name }}</a>{% else %}Not set{% endif %}</dd></div>
+        <div><dt>Type of goods</dt><dd>{{ operation.goods|default:"Not set" }}</dd></div>
+        <div><dt>Facilitator</dt><dd>{{ operation.facilitator|default:"None" }}</dd></div>
+        {% if operation.comment %}<div class="wide"><dt>Comment</dt><dd>{{ operation.comment }}</dd></div>{% endif %}
+        <div class="wide"><dt>Recorded by</dt><dd>{{ operation.created_by.full_name|default:"Someone" }}, {{ operation.created_at|date:"j M Y, H:i" }}</dd></div>
+      </dl>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>Charges</h2>
+        <a href="{% url 'book:edit_operation' operation.pk %}">Change</a>
+      </div>
+      {% if once_charges %}
+        <div class="table-wrap">
+          <table class="stack">
+            <thead><tr><th>Charge</th><th>Amount</th></tr></thead>
+            <tbody>
+              {% for row in once_charges %}
+                <tr>
+                  <td>{{ row.name }}</td>
+                  <td class="number">{{ row.amount|floatformat:"2g" }} {{ row.currency }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="empty">No charges typed in yet. Press Change to fill them in.</p>
+      {% endif %}
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>Dated entries</h2>
+        <p>Like E-permits, agent fees and adjustments</p>
+      </div>
+      {% if dated_entries %}
+        <div class="table-wrap">
+          <table class="stack">
+            <thead><tr><th>What</th><th>Date</th><th>Amount</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+            <tbody>
+              {% for row in dated_entries %}
+                <tr>
+                  <td><strong>{{ row.name }}</strong>{% if row.remarks %}<span class="muted">{{ row.remarks }}</span>{% endif %}</td>
+                  <td class="number">{{ row.day|date:"j M Y" }}</td>
+                  <td class="number">{{ row.amount|floatformat:"2g" }} {{ row.currency }}</td>
+                  <td>
+                    {% if request.user.is_manager or row.created_by == request.user %}
+                      <form class="row-actions" method="post" action="{% url 'book:delete_operation_charge' row.pk %}" data-confirm="Remove this {{ row.name }} entry?">
+                        {% csrf_token %}
+                        <button class="link-button" type="submit">Remove</button>
+                      </form>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="empty">No dated entries yet.</p>
+      {% endif %}
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>Payments from the consignee</h2>
+      </div>
+      {% if payments %}
+        <div class="table-wrap">
+          <table class="stack">
+            <thead><tr><th>Paid</th><th>Date</th><th>Amount</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+            <tbody>
+              {% for payment in payments %}
+                <tr>
+                  <td>
+                    <strong>{% if payment.method == "cash" %}Cash, office cash box{% else %}{{ payment.bank_entry.account|default:"Bank account" }}{% endif %}</strong>
+                    <span class="muted">{% if payment.reference %}Ref. {{ payment.reference }}, {% endif %}received by {{ payment.received_by.full_name|default:"someone" }}</span>
+                  </td>
+                  <td class="number">{{ payment.paid_on|date:"j M Y" }}</td>
+                  <td class="number amount-in">{{ payment.amount|floatformat:"2g" }} {{ payment.currency }}</td>
+                  <td>
+                    {% if handles_money %}
+                      <form class="row-actions" method="post" action="{% url 'book:delete_operation_payment' payment.pk %}" data-confirm="Remove this payment? Its cash book or bank entry is removed too.">
+                        {% csrf_token %}
+                        <button class="link-button" type="submit">Remove</button>
+                      </form>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="empty">No payments yet.</p>
+      {% endif %}
+    </section>
+
+    {% if spending %}
+      <section class="section">
+        <div class="section-head">
+          <h2>Spent at the border</h2>
+          <a href="{% url 'money:field_ledger' %}">Field ledger</a>
+        </div>
+        <div class="table-wrap">
+          <table class="stack">
+            <thead><tr><th>What</th><th>Date</th><th>Amount</th></tr></thead>
+            <tbody>
+              {% for entry in spending %}
+                <tr>
+                  <td><strong>{{ entry.description }}</strong><span class="muted">{{ entry.officer.full_name }}</span></td>
+                  <td class="number">{{ entry.day|date:"j M Y" }}</td>
+                  <td class="number">{{ entry.amount|floatformat:"2g" }} {{ entry.currency }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    {% endif %}
+  </div>
+
+  <div>
+    <section class="panel">
+      <h2>Status</h2>
+      <form class="form status-form" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="status">
+        <label class="visually-hidden" for="status">Status</label>
+        <select id="status" name="status">
+          {% for value, label in statuses %}
+            <option value="{{ value }}" {% if operation.status == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        <button class="btn btn-plain" type="submit">Save</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2>Add a dated entry</h2>
+      <form class="form" method="post" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="action" value="entry">
+        {% if entry_form.fields.charge.queryset.exists %}
+          <div class="form-grid">
+            {% include "includes/field.html" with field=entry_form.charge wide=True %}
+            {% include "includes/field.html" with field=entry_form.amount %}
+            {% include "includes/field.html" with field=entry_form.day %}
+            {% include "includes/field.html" with field=entry_form.remarks wide=True %}
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-main" type="submit">{% icon "add" %} Add</button>
+          </div>
+        {% else %}
+          <p class="muted">There are no dated charges on your charge list yet, like E-permit or Agent Fee.</p>
+        {% endif %}
+      </form>
+    </section>
+
+    {% if handles_money %}
+      <section class="panel paper">
+        <h2>Record a payment</h2>
+        <p class="muted">Cash goes into the cash book. A bank payment goes into the bank account you pick.</p>
+        <form class="form" method="post" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="action" value="payment">
+          <div class="form-grid">
+            {% include "includes/field.html" with field=payment_form.amount %}
+            {% include "includes/field.html" with field=payment_form.currency %}
+            {% include "includes/field.html" with field=payment_form.method wide=True %}
+            {% include "includes/field.html" with field=payment_form.bank_account wide=True %}
+            {% include "includes/field.html" with field=payment_form.paid_on %}
+            {% include "includes/field.html" with field=payment_form.reference %}
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-main" type="submit">Record payment</button>
+          </div>
+        </form>
+      </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

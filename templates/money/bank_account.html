@@ -40,7 +40,9 @@
                 <td class="number">{{ entry.day|date:"j M Y" }}</td>
                 <td class="number amount-{{ entry.direction }}">{% if entry.direction == "in" %}+{% else %}&minus;{% endif %}{{ entry.amount|floatformat:"2g" }}</td>
                 <td>
-                  {% if request.user.is_manager or entry.recorded_by == request.user %}
+                  {% if entry.truck_payment %}
+                    <span class="muted">From the Business Book</span>
+                  {% elif request.user.is_manager or entry.recorded_by == request.user %}
                     <form class="row-actions" method="post" action="{% url 'money:delete_bank_entry' entry.pk %}" data-confirm="Remove this entry?{% if entry.cash_entry %} Its cash book entry is removed too.{% endif %}">
                       {% csrf_token %}
                       <button class="link-button" type="submit">Remove</button>

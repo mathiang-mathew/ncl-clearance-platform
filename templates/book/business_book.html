@@ -1,0 +1,112 @@
+{% extends "layouts/app.html" %}
+{% load icons %}
+
+{% block title %}Business Book{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Business Book</h1>
+    <p>One record per clearance operation. A truck can have several operations, each with its own reference.</p>
+  </div>
+  <div class="head-actions">
+    <a class="btn btn-plain" href="{% url 'book:export_business_book' %}?{{ query }}">Download for Excel</a>
+    <a class="btn btn-main" href="{% url 'book:new_operation' %}">{% icon "add" %} New operation</a>
+  </div>
+</div>
+
+<div class="money-cards three section">
+  <div class="money-card">
+    <p class="money-card-label">In progress</p>
+    <p class="money-card-total">{{ in_progress }}</p>
+  </div>
+  {% for currency, amount in owed.items %}
+    <div class="money-card">
+      <p class="money-card-label">Owed by consignees, {{ currency }}</p>
+      <p class="money-card-total">{{ amount|floatformat:"2g" }}</p>
+    </div>
+  {% endfor %}
+</div>
+
+<form class="filter-bar panel" method="get" role="search">
+  <div class="field">
+    <label for="truck">Truck number starts with</label>
+    <input id="truck" type="text" name="truck" value="{{ filters.truck }}">
+  </div>
+  <div class="field">
+    <label for="consignee">Consignee contains</label>
+    <input id="consignee" type="text" name="consignee" value="{{ filters.consignee }}">
+  </div>
+  <div class="field">
+    <label for="month">Month</label>
+    <input id="month" type="month" name="month" value="{{ filters.month }}">
+  </div>
+  <div class="field">
+    <label for="status">Status</label>
+    <select id="status" name="status">
+      <option value="">All</option>
+      {% for value, label in statuses %}
+        <option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="filter-actions">
+    <button class="btn btn-main" type="submit">{% icon "search" %} Search</button>
+    <a href="{% url 'book:business_book' %}">Clear</a>
+  </div>
+</form>
+
+<section class="section">
+  {% if page.object_list %}
+    <div class="table-wrap">
+      <table class="stack book-table">
+        <thead>
+          <tr><th>Reference</th><th>Truck</th><th>Consignee</th><th>SSP charges</th><th>USD charges</th><th>Record</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {% for operation in page.object_list %}
+            <tr>
+              <td>
+                <a class="row-link" href="{% url 'book:operation' operation.pk %}"><strong>{{ operation.reference }}</strong></a>
+                <span class="muted">{{ operation.day|date:"j M Y" }}</span>
+              </td>
+              <td>
+                <a class="row-link" href="{% url 'book:operation' operation.pk %}"><strong>{{ operation.truck_number }}</strong></a>
+                {% if operation.container_number %}<span class="muted">{{ operation.container_number }}</span>{% endif %}
+              </td>
+              <td>
+                {{ operation.customer.name|default:"No consignee yet" }}
+                {% if operation.goods %}<span class="muted">{{ operation.goods }}</span>{% endif %}
+              </td>
+              <td class="number">
+                {{ operation.charged_ssp|floatformat:"2g" }} SSP
+                {% if operation.owed_ssp > 0 %}<span class="short">Owes {{ operation.owed_ssp|floatformat:"2g" }}</span>{% endif %}
+              </td>
+              <td class="number">
+                {{ operation.charged_usd|floatformat:"2g" }} USD
+                {% if operation.owed_usd > 0 %}<span class="short">Owes {{ operation.owed_usd|floatformat:"2g" }}</span>{% endif %}
+              </td>
+              <td>
+                {% if operation.missing %}<span class="muted">{{ operation.missing }} charge{{ operation.missing|pluralize }} missing</span>{% else %}Complete{% endif %}
+              </td>
+              <td>{% include "book/includes/status.html" %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if page.has_other_pages %}
+      <nav class="pager" aria-label="Pages">
+        {% if page.has_previous %}<a href="?{{ query }}&page={{ page.previous_page_number }}">Newer</a>{% endif %}
+        <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a href="?{{ query }}&page={{ page.next_page_number }}">Older</a>{% endif %}
+      </nav>
+    {% endif %}
+    <p class="muted space-top">Showing up to 50 operations per page.</p>
+  {% elif filters.truck or filters.consignee or filters.month or filters.status %}
+    <p class="empty">No operations match these filters. <a href="{% url 'book:business_book' %}">Clear them</a> to see everything.</p>
+  {% else %}
+    <p class="empty">No operations yet. Press New operation to record the first truck.</p>
+  {% endif %}
+</section>
+{% endblock %}

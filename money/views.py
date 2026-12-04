@@ -210,7 +210,9 @@ def delete_bank_entry(request, pk):
     if not (request.user.is_manager or entry.recorded_by == request.user):
         raise PermissionDenied
 
-    if entry.cash_entry and not cash.can_record_on(company, entry.cash_entry.day):
+    if hasattr(entry, "truck_payment"):
+        messages.error(request, "This is a customer's payment for a truck. Remove it from that truck's page in the Business Book.")
+    elif entry.cash_entry and not cash.can_record_on(company, entry.cash_entry.day):
         messages.error(request, "This moved office cash on a day that is now closed, so it cannot be removed.")
     else:
         bank.remove(entry)
@@ -237,10 +239,10 @@ def field_ledger(request):
     if office:
         form = FieldEntryForm(company=company, initial={"day": today})
     else:
-        form = SpentForm(initial={"day": today})
+        form = SpentForm(company=company, initial={"day": today})
 
     if request.method == "POST":
-        form = FieldEntryForm(request.POST, company=company) if office else SpentForm(request.POST)
+        form = FieldEntryForm(request.POST, company=company) if office else SpentForm(request.POST, company=company)
         if form.is_valid():
             entry = form.save(commit=False)
             entry.company = company
@@ -257,7 +259,7 @@ def field_ledger(request):
                 messages.success(request, f"Recorded.{note}")
                 return redirect("money:field_ledger")
 
-    entries = company.field_entries.select_related("officer", "recorded_by")
+    entries = company.field_entries.select_related("officer", "recorded_by", "operation")
     chosen_officer = None
 
     if office:

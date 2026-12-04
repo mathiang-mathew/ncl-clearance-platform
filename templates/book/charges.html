@@ -7,7 +7,7 @@
 <div class="page-head">
   <div>
     <h1>Charges</h1>
-    <p>What {{ request.user.company.name }} collects for each truck, with the usual amounts. When you record a truck, you will pick its charges from this list.</p>
+    <p>What {{ request.user.company.name }} collects for each truck. "Once per truck" charges get a box on every operation. Dated charges, like an E-permit, are added on an operation whenever they happen.</p>
   </div>
 </div>
 
@@ -21,10 +21,8 @@
             {% for charge in charges %}
               <tr class="{% if not charge.is_active %}row-off{% endif %}">
                 <td>
-                  <strong>{{ charge.name }}</strong>
-                  {% if charge.notes or not charge.is_active %}
-                    <span class="muted">{{ charge.notes }}{% if not charge.is_active %}{% if charge.notes %}. {% endif %}Switched off{% endif %}</span>
-                  {% endif %}
+                  <strong>{{ charge.name }}, {{ charge.currency }}</strong>
+                  <span class="muted">{% if charge.kind == "once" %}Once per truck{% if charge.required %}, needed on every truck{% endif %}{% else %}Dated entries{% endif %}{% if charge.notes %}. {{ charge.notes }}{% endif %}{% if not charge.is_active %}. Switched off{% endif %}</span>
                 </td>
                 <td class="number">{% if charge.usual_amount is None %}<span class="muted">Changes per truck, {{ charge.currency }}</span>{% else %}{{ charge.amount_display }}{% endif %}</td>
                 {% if can_manage %}
@@ -40,11 +38,21 @@
         </table>
       </div>
     {% else %}
-      <p class="empty">No charges yet.{% if can_manage %} Add each fee you collect for a truck, in SSP or USD.{% else %} A manager or finance officer adds them.{% endif %}</p>
+      <p class="empty">No charges yet.{% if can_manage %} Start from the standard Nimule charges below, or add your own.{% else %} A manager or finance officer adds them.{% endif %}</p>
     {% endif %}
   </section>
 
   {% if can_manage %}
+    <div>
+    <section class="panel paper">
+      <h2>Standard Nimule charges</h2>
+      <p class="muted">Adds the charges NimOps uses at Nimule: 17 SSP charges for every truck, like Arrival, Tariff and Jebel Customs, and dated entries like E-permit, Agent Fee and Weighbridge. Charges you already have are skipped.</p>
+      <form method="post" action="{% url 'book:load_standard_charges' %}">
+        {% csrf_token %}
+        <button class="btn btn-plain" type="submit">{% icon "add" %} Add the standard charges</button>
+      </form>
+    </section>
+
     <section class="panel">
       <h2>Add a charge</h2>
       <p class="muted">Only managers and finance officers can change this list.</p>
@@ -52,13 +60,22 @@
         {% csrf_token %}
         {% include "includes/field.html" with field=form.name %}
         {% include "includes/field.html" with field=form.currency %}
+        {% include "includes/field.html" with field=form.kind %}
+        <div class="field check-field">
+          <label for="{{ form.required.id_for_label }}">
+            {{ form.required }}
+            <span><strong>Needed on every truck</strong><span class="help">{{ form.required.help_text }}</span></span>
+          </label>
+        </div>
         {% include "includes/field.html" with field=form.usual_amount %}
+        {% include "includes/field.html" with field=form.sort_order %}
         {% include "includes/field.html" with field=form.notes %}
         <div class="form-actions">
           <button class="btn btn-main" type="submit">{% icon "add" %} Add charge</button>
         </div>
       </form>
     </section>
+    </div>
   {% else %}
     <section class="panel paper">
       <h2>Need a change?</h2>

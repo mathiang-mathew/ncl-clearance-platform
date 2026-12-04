@@ -95,6 +95,39 @@ if (menuGroups.length) {
   saveClosedGroups();
 }
 
+// Operation form: a running total of the charge boxes, and how many needed ones are still empty
+document.querySelectorAll("[data-charge-group]").forEach(function (group) {
+  const boxes = group.querySelectorAll("input");
+  const total = group.querySelector("[data-total]");
+  const missing = group.querySelector("[data-missing]");
+
+  function update() {
+    let sum = 0;
+    let empty = 0;
+    boxes.forEach(function (box) {
+      if (box.value.trim() === "") {
+        if (box.dataset.required === "1") {
+          empty += 1;
+        }
+        return;
+      }
+      const value = parseFloat(box.value);
+      if (!isNaN(value)) {
+        sum += value;
+      }
+    });
+    total.textContent = sum.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    missing.textContent = empty
+      ? empty + " needed charge" + (empty === 1 ? " is" : "s are") + " still empty."
+      : "All needed charges are filled in.";
+  }
+
+  boxes.forEach(function (box) {
+    box.addEventListener("input", update);
+  });
+  update();
+});
+
 // Copy buttons: <button data-copy="#some-input">Copy</button>
 document.querySelectorAll("[data-copy]").forEach(function (button) {
   button.addEventListener("click", async function () {

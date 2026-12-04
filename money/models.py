@@ -22,8 +22,8 @@ class CashEntry(models.Model):
     OUT = "out"
     DIRECTION_CHOICES = [(IN, "Money in"), (OUT, "Money out")]
 
-    # The first group can be picked by people. The last three are added by the platform
-    # itself, from the field ledger, the bank pages and the daily count.
+    # The first group can be picked by people. The rest are added by the platform itself,
+    # from the field ledger, the bank pages, the daily count and the Business Book.
     CATEGORY_CHOICES = [
         ("opening", "Opening balance"),
         ("customer", "Payment from a customer"),
@@ -34,8 +34,9 @@ class CashEntry(models.Model):
         ("field", "Field ledger"),
         ("bank", "Bank"),
         ("count", "Cash count difference"),
+        ("truck", "Customer paid for a truck"),
     ]
-    AUTOMATIC_CATEGORIES = ["field", "bank", "count"]
+    AUTOMATIC_CATEGORIES = ["field", "bank", "count", "truck"]
 
     company = models.ForeignKey("accounts.Company", on_delete=models.CASCADE, related_name="cash_entries")
     day = models.DateField(default=timezone.localdate)
@@ -144,6 +145,15 @@ class FieldEntry(models.Model):
     amount = models.DecimalField(max_digits=14, decimal_places=2, validators=[MinValueValidator(0.01)])
     currency = models.CharField(max_length=3, choices=CURRENCY_CHOICES, default="SSP")
     description = models.CharField(max_length=200)
+    # Spending can be for one truck in the Business Book, so the truck shows what was paid for it
+    operation = models.ForeignKey(
+        "book.Operation",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="field_entries",
+        verbose_name="for truck",
+    )
 
     # Money given or handed back passes through the office cash box, so it has a cash book entry
     cash_entry = models.OneToOneField(CashEntry, on_delete=models.SET_NULL, null=True, blank=True, related_name="field_entry")
