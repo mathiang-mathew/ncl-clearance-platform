@@ -10,16 +10,17 @@ Owned by National Carrier Logistics Ltd. Built by Junub Webbers.
 
 ## Where we are
 
-The platform is built in phases. We build whatever does not depend on
-National Carrier Logistics' paper record book first, then the truck records once we have seen it.
+The platform is built in phases. It works like NimOps, which National Carrier Logistics
+asked us to match: the Business Book, its charges and the Bonds Registry follow the NimOps
+forms field for field.
 
 | Phase | What it covers | Status |
 | --- | --- | --- |
 | 1. Foundation | Company sign-up and approval, sign in, roles, staff invitations, company details and logo | Done |
-| 2. Business Book | Customers and the charge list (done). One record per truck, payments, balances and reports (waiting for the record book) | Started |
-| 3. Documents and bonds | Documents per truck, phone photos and scans, bonds register | Planned |
+| 2. Business Book | Operations with NimOps' charges, dated entries, consignee payments, balances, statements, download for Excel | Done |
+| 3. Documents and bonds | Bonds Registry (done). Documents per truck, phone photos and scans | Started |
 | 4. Money | Cash book with a daily cash count, bank accounts, field ledger | Done |
-| 5. Manager tools | Announcements, leave requests and staff debts (done). Dashboard figures (need the Business Book) | Started |
+| 5. Manager tools | Announcements, leave requests, staff debts, cash and operations figures | Done |
 | 6. Customer portal | Consignment owners follow their trucks and upload documents | Planned |
 | 7. Pilot and billing | Monthly fee and receipts (done). Server, domain, training, then real trucks and other agencies | Started |
 
@@ -54,12 +55,13 @@ set `FEE_PAYMENT_DETAILS` in `.env`.
   restores agencies when the monthly fee is late or paid, at `/admin/`.
 - **Manager**: runs their company's workspace, invites staff, posts announcements and
   decides on leave and debt requests.
-- **Field officer**: adds customers, records what they spend at the border, asks for leave
-  and debts, and will record trucks and documents.
-- **Finance officer**: keeps the charge list, the cash book and the bank accounts, and gives
-  field officers money for the border.
+- **Field officer**: records operations and bonds, adds customers, records what they spend
+  at the border, and asks for leave and debts.
+- **Finance officer**: keeps the charge list, records consignee payments, the cash book and
+  the bank accounts, and gives field officers money for the border.
 
-Everyone sees the announcements, the customers and the charge list.
+Everyone sees the Business Book, the bonds, the customers and the charge list. Only managers
+and finance officers see the cash book, the bank accounts and cash figures.
 
 ## Run it on your laptop
 
@@ -112,8 +114,10 @@ python manage.py test
 
 The tests cover signing up, approval, invitations, roles, pausing and restoring access,
 the monthly fee (paid until dates, receipts, reminders), announcements, leave and debt
-requests, customers and charges, the cash book, daily closing, bank accounts and the
-field ledger, and checks that one company can never reach another company's records.
+requests, customers and charges, the Business Book (references, needed charges, dated
+entries, payments, statements), the Bonds Registry, the cash book, daily closing, bank
+accounts and the field ledger, and checks that one company can never reach another
+company's records.
 
 ## How the code is organised
 
@@ -130,7 +134,8 @@ accounts/        Companies, users, roles, invitations and their pages
 workspace/       The first page after signing in
 billing/         The monthly fee: payments, paid until dates, reminders
   fees.py          The fee rules in one place
-book/            The Business Book: customers and the charge list for now
+book/            The Business Book, bonds, customers and the charge list
+  operations.py    The Business Book rules: references, totals, payments, standard charges
 team/            Announcements, leave requests and staff debts
 money/           Cash book, daily cash count, bank accounts, field ledger
   cash.py          The cash book rules: balances, closing and locking days
@@ -168,6 +173,26 @@ other, because the rate changes and agencies pay and receive both.
 
 First time using the cash book? Add what is in the box as Money in, with the kind
 "Opening balance". Bank accounts take their opening balance when you add them.
+
+## How the Business Book works
+
+It follows NimOps, so people moving from NimOps find the same fields.
+
+- **An operation** is one clearance: date, truck number, container no., consignee, type of
+  goods, facilitator, comment and status (In progress, Released, On hold). It gets a
+  reference like `NCL-2026-000012`. A truck can have several operations.
+- **Charges** come from the charge list, which can start from the standard Nimule charges
+  in one click (Charges page). "Once per truck" charges, like Arrival, Tariff and Jebel
+  Customs, get a box on every operation. Needed ones must be filled in, with 0 if there is
+  no charge, before the record shows as complete. Dated entries, like E-permit, Agent Fee or
+  an Adjustment, are added on the operation's page with their own date and remarks.
+- **Payments** from the consignee go into the cash book (cash) or a bank account, and can only
+  be removed from the operation, so the book and the money always match.
+- **Spending at the border** in the field ledger can be linked to an operation.
+- **Statements**: every customer has a printable statement of all their operations, charges,
+  payments and what they still owe.
+- **Bonds Registry**: date, truck, container no., consignee, goods, packages, CVET declaration,
+  CUDA/CUDABO and a comment. A bond is a draft until every field but the comment is filled in.
 
 ## Rebranding the platform
 
