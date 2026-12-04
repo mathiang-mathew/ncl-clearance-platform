@@ -3,7 +3,7 @@ from django.utils import timezone
 
 from money.models import BankAccount
 
-from .models import CURRENCY_CHOICES, Charge, Customer, Operation, OperationPayment
+from .models import CURRENCY_CHOICES, Bond, Charge, Customer, Operation, OperationPayment
 
 
 class CompanyNameForm(forms.ModelForm):
@@ -227,4 +227,56 @@ class OperationPaymentForm(forms.ModelForm):
                 self.add_error("bank_account", "Choose the bank account it was paid into.")
             elif cleaned.get("currency") and account.currency != cleaned["currency"]:
                 self.add_error("bank_account", f"This account holds {account.currency}. Choose an account in {cleaned['currency']}.")
+        return cleaned
+
+
+class BondForm(forms.ModelForm):
+    confirm_different = forms.BooleanField(
+        label="I checked the other bond for this truck, and this is a different bond.",
+        required=False,
+    )
+
+    class Meta:
+        model = Bond
+        fields = ["day", "truck_number", "container_number", "consignee", "goods", "packages", "cvet_declaration", "cuda", "comment"]
+        widgets = {"day": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
+
+    def __init__(self, *args, company, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.company = company
+        self.asks_to_confirm = False
+
+    def clean_truck_number(self):
+        number = " ".join(self.cleaned_data["truck_number"].upper().split())
+        if len(number) < 3 or any(not (letter.isalnum() or letter in " -/") for letter in number):
+            raise forms.ValidationError("Use 3 to 50 letters, numbers, spaces, hyphens or slashes.")
+        return number
+
+    def clean_container_number(self):
+        return " ".join(self.cleaned_data["container_number"].upper().split())
+
+    def clean_cvet_declaration(self):
+        return self.cleaned_data["cvet_declaration"].strip().upper()
+
+    def clean_cuda(self):
+        return self.cleaned_data["cuda"].strip().upper()
+
+    def clean(self):
+        cleaned = super().clean()
+        others = self.company.bonds.all()
+        if self.instance.pk:
+            others = others.exclude(pk=self.instance.pk)
+
+        # The same declaration number twice is a mistake, so it is refused
+        for field in ("cvet_declaration", "cuda"):
+            value = cleaned.get(field)
+            if value and others.filter(**{field: value}).exists():
+                self.add_error(field, "Another bond already has this number.")
+
+        # Another bond for the same truck may be a repeat, so we ask before saving
+        truck = cleaned.get("truck_number")
+        if truck and not self.instance.pk and others.filter(truck_number=truck).exists():
+            if not cleaned.get("confirm_different"):
+                self.asks_to_confirm = True
+                self.add_error("confirm_different", f"There is already a bond for {truck}. Check it, then tick this box if this is a different bond.")
         return cleaned

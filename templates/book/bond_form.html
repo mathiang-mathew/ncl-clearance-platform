@@ -1,0 +1,66 @@
+{% extends "layouts/app.html" %}
+{% load icons %}
+
+{% block title %}{% if bond %}Bond for {{ bond.truck_number }}{% else %}New bond{% endif %}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="back-link" href="{% url 'book:bonds' %}">Bonds Registry</a>
+    <h1>{% if bond %}Bond for {{ bond.truck_number }}{% else %}New bond{% endif %}</h1>
+    <p>Save it as a draft now and finish it later, or fill in every field. A bond holds no amounts.</p>
+  </div>
+  {% if bond %}{% if bond.is_complete %}<span class="tag green">Complete</span>{% else %}<span class="tag">Draft</span>{% endif %}{% endif %}
+</div>
+
+<div class="columns">
+  <section class="panel">
+    <form class="form" method="post" novalidate>
+      {% csrf_token %}
+      {% include "includes/form_errors.html" %}
+      <div class="form-grid">
+        {% include "includes/field.html" with field=form.day %}
+        {% include "includes/field.html" with field=form.truck_number %}
+        {% include "includes/field.html" with field=form.container_number %}
+        {% include "includes/field.html" with field=form.consignee %}
+        {% include "includes/field.html" with field=form.goods wide=True %}
+        {% include "includes/field.html" with field=form.packages %}
+        <div></div>
+        {% include "includes/field.html" with field=form.cvet_declaration %}
+        {% include "includes/field.html" with field=form.cuda %}
+        {% include "includes/field.html" with field=form.comment wide=True %}
+        {% if form.asks_to_confirm %}
+          <div class="field check-field span-2 has-error">
+            <label for="{{ form.confirm_different.id_for_label }}">
+              {{ form.confirm_different }}
+              <span><strong>{{ form.confirm_different.label }}</strong></span>
+            </label>
+            {% for error in form.confirm_different.errors %}<p class="error-text">{{ error }}</p>{% endfor %}
+          </div>
+        {% endif %}
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-main" type="submit">Save bond</button>
+        <a class="btn btn-plain" href="{% url 'book:bonds' %}">Cancel</a>
+      </div>
+    </form>
+  </section>
+
+  <div>
+    <section class="panel paper">
+      <h2>Draft or complete</h2>
+      <p class="muted">A bond is complete once every field except the comment is filled in. Until then it shows as a draft, so nobody forgets to finish it.</p>
+    </section>
+    {% if bond and request.user.is_manager %}
+      <section class="panel">
+        <h2>Remove this bond</h2>
+        <p class="muted">Only for a bond added by mistake.</p>
+        <form method="post" action="{% url 'book:delete_bond' bond.pk %}" data-confirm="Remove the bond for {{ bond.truck_number }}? This cannot be undone.">
+          {% csrf_token %}
+          <button class="btn btn-danger" type="submit">Remove bond</button>
+        </form>
+      </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

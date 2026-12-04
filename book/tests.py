@@ -13,7 +13,7 @@ from accounts.models import Company, User
 from money import cash
 from money.models import BankAccount, CashEntry
 
-from .models import Charge, Customer, Operation, OperationPayment
+from .models import Bond, Charge, Customer, Operation, OperationPayment
 
 PASSWORD = "Border-post-2026"
 
@@ -263,3 +263,59 @@ class BusinessBookTests(BookTestCase):
         page = self.client.get(reverse("book:operation", args=[operation.pk]))
         self.assertContains(page, "Parking at the border")
         self.assertEqual(self.ops.money_rows(operation)[0]["spent"], Decimal("3000"))
+
+
+class BondTests(BookTestCase):
+    def setUp(self):
+        super().setUp()
+        self.today = timezone.localdate()
+        self.client.force_login(self.officer)
+
+    def save_bond(self, **fields):
+        data = {"day": self.today.isoformat(), "truck_number": "uax 123b"}
+        data.update(fields)
+        return self.client.post(reverse("book:new_bond"), data, follow=True)
+
+    def test_a_bond_is_a_draft_until_every_field_is_filled(self):
+        self.save_bond()
+        bond = Bond.objects.get()
+        self.assertEqual(bond.truck_number, "UAX 123B")
+        self.assertFalse(bond.is_complete)
+
+        self.client.post(reverse("book:edit_bond", args=[bond.pk]), {
+            "day": self.today.isoformat(), "truck_number": "UAX 123B", "container_number": "MSKU 1",
+            "consignee": "Kenyi Traders", "goods": "Rice", "packages": "600", "cvet_declaration": "c-1001", "cuda": "cb-77",
+        })
+        bond.refresh_from_db()
+        self.assertTrue(bond.is_complete)
+        self.assertEqual(bond.cvet_declaration, "C-1001")
+        self.assertContains(self.client.get(reverse("book:bonds"), {"status": "complete"}), "UAX 123B")
+        self.assertNotContains(self.client.get(reverse("book:bonds"), {"status": "draft"}), "UAX 123B")
+
+    def test_the_same_declaration_number_twice_is_refused(self):
+        self.save_bond(cvet_declaration="C-1001")
+        response = self.save_bond(truck_number="KCA 456Z", cvet_declaration="c-1001")
+        self.assertContains(response, "Another bond already has this number")
+        self.assertEqual(Bond.objects.count(), 1)
+
+    def test_a_second_bond_for_a_truck_asks_to_confirm(self):
+        self.save_bond()
+        response = self.save_bond()
+        self.assertContains(response, "There is already a bond for UAX 123B")
+        self.assertEqual(Bond.objects.count(), 1)
+
+        self.save_bond(confirm_different="on")
+        self.assertEqual(Bond.objects.count(), 2)
+
+    def test_bonds_stay_in_their_company_and_only_managers_remove_them(self):
+        self.save_bond()
+        bond = Bond.objects.get()
+        self.assertEqual(self.client.post(reverse("book:delete_bond", args=[bond.pk])).status_code, 403)
+
+        self.client.force_login(self.other_manager)
+        self.assertNotContains(self.client.get(reverse("book:bonds")), "UAX 123B")
+        self.assertEqual(self.client.get(reverse("book:edit_bond", args=[bond.pk])).status_code, 404)
+
+        self.client.force_login(self.manager)
+        self.client.post(reverse("book:delete_bond", args=[bond.pk]))
+        self.assertFalse(Bond.objects.exists())

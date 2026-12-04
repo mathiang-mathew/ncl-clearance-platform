@@ -1810,3 +1810,10 @@ td .muted {
 .charge-grid label .muted {
   font-weight: 400;
 }
+
+/* Bonds filters: truck, month, status */
+@media (min-width: 961px) {
+  .bond-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  }
+}

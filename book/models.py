@@ -184,3 +184,39 @@ class OperationPayment(models.Model):
 
     def __str__(self):
         return f"{self.amount} {self.currency} for {self.operation}"
+
+
+class Bond(models.Model):
+    """
+    A customs bond, in a register of its own, like NimOps' Bonds Registry.
+    A bond holds no amounts. It can be saved as a draft and finished later.
+    A truck can have several bonds.
+    """
+
+    company = models.ForeignKey("accounts.Company", on_delete=models.CASCADE, related_name="bonds")
+    day = models.DateField("date")
+    truck_number = models.CharField(max_length=50)
+    container_number = models.CharField("container no.", max_length=50, blank=True)
+    consignee = models.CharField("consignee name", max_length=150, blank=True)
+    goods = models.CharField("goods description", max_length=200, blank=True)
+    packages = models.PositiveIntegerField("number of packages", null=True, blank=True)
+    cvet_declaration = models.CharField("CVET declaration", max_length=60, blank=True)
+    cuda = models.CharField("CUDA/CUDABO", max_length=60, blank=True)
+    comment = models.CharField(max_length=300, blank=True)
+
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    # Every field except the comment must be filled in for a bond to be complete
+    NEEDED_FIELDS = ["container_number", "consignee", "goods", "packages", "cvet_declaration", "cuda"]
+
+    class Meta:
+        ordering = ["-day", "-pk"]
+
+    def __str__(self):
+        return f"Bond for {self.truck_number}, {self.day}"
+
+    @property
+    def is_complete(self):
+        return all(getattr(self, name) not in (None, "") for name in self.NEEDED_FIELDS)

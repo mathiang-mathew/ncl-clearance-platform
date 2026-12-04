@@ -13,6 +13,12 @@ urlpatterns = [
     path("book/charges/<int:pk>/delete/", views.delete_operation_charge, name="delete_operation_charge"),
     path("book/payments/<int:pk>/delete/", views.delete_operation_payment, name="delete_operation_payment"),
 
+    path("bonds/", views.bonds, name="bonds"),
+    path("bonds/export/", views.export_bonds, name="export_bonds"),
+    path("bonds/new/", views.bond_form, name="new_bond"),
+    path("bonds/<int:pk>/", views.bond_form, name="edit_bond"),
+    path("bonds/<int:pk>/delete/", views.delete_bond, name="delete_bond"),
+
     path("customers/", views.customers, name="customers"),
     path("customers/<int:pk>/", views.edit_customer, name="edit_customer"),
     path("customers/<int:pk>/switch/", views.switch_customer, name="switch_customer"),

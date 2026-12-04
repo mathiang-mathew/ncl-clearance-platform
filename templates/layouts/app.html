@@ -49,6 +49,9 @@
           <a href="{% url 'book:business_book' %}" {% if here == 'book:business_book' or here == 'book:operation' or here == 'book:new_operation' or here == 'book:edit_operation' %}class="here" aria-current="page"{% endif %}>
             {% icon "local_shipping" %} <span class="nav-text">Business Book</span>
           </a>
+          <a href="{% url 'book:bonds' %}" {% if here == 'book:bonds' or here == 'book:new_bond' or here == 'book:edit_bond' %}class="here" aria-current="page"{% endif %}>
+            {% icon "assignment" %} <span class="nav-text">Bonds</span>
+          </a>
           <a href="{% url 'book:customers' %}" {% if here == 'book:customers' or here == 'book:edit_customer' %}class="here" aria-current="page"{% endif %}>
             {% icon "contacts" %} <span class="nav-text">Customers</span>
           </a>

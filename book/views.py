@@ -25,8 +25,8 @@ from accounts.models import User
 from money import cash
 
 from . import operations
-from .forms import ChargeForm, CustomerForm, DatedEntryForm, OperationForm, OperationPaymentForm
-from .models import Charge, Customer, Operation, OperationCharge, OperationPayment
+from .forms import BondForm, ChargeForm, CustomerForm, DatedEntryForm, OperationForm, OperationPaymentForm
+from .models import Bond, Charge, Customer, Operation, OperationCharge, OperationPayment
 
 
 def can_manage_charges(user):
@@ -354,3 +354,97 @@ def delete_operation_payment(request, pk):
         operations.remove_payment(payment)
         messages.success(request, "Payment removed, together with its cash book or bank entry.")
     return redirect("book:operation", pk=payment.operation_id)
+
+
+# ---------- Bonds Registry ----------
+
+def complete_bond_q():
+    """Bonds with every needed field filled in, as a database filter."""
+    condition = Q(packages__isnull=False)
+    for name in Bond.NEEDED_FIELDS:
+        if name != "packages":
+            condition &= ~Q(**{name: ""})
+    return condition
+
+
+def filtered_bonds(request):
+    found = request.user.company.bonds.all()
+    filters = {
+        "truck": request.GET.get("truck", "").strip(),
+        "month": request.GET.get("month", "").strip(),
+        "status": request.GET.get("status", ""),
+    }
+    if filters["truck"]:
+        found = found.filter(truck_number__istartswith=filters["truck"])
+    if filters["month"]:
+        try:
+            first = date.fromisoformat(filters["month"] + "-01")
+            found = found.filter(day__year=first.year, day__month=first.month)
+        except ValueError:
+            filters["month"] = ""
+    if filters["status"] == "complete":
+        found = found.filter(complete_bond_q())
+    elif filters["status"] == "draft":
+        found = found.exclude(complete_bond_q())
+    else:
+        filters["status"] = ""
+    return found, filters
+
+
+@company_required
+def bonds(request):
+    found, filters = filtered_bonds(request)
+    return render(request, "book/bonds.html", {
+        "page": Paginator(found, 50).get_page(request.GET.get("page")),
+        "filters": filters,
+        "query": request.GET.urlencode(),
+        "drafts": request.user.company.bonds.exclude(complete_bond_q()).count(),
+    })
+
+
+@company_required
+def export_bonds(request):
+    found, filters = filtered_bonds(request)
+    response = HttpResponse(content_type="text/csv")
+    response["Content-Disposition"] = f'attachment; filename="bonds-{timezone.localdate()}.csv"'
+    writer = csv.writer(response)
+    writer.writerow(["Date", "Truck", "Container no.", "Consignee", "Goods description", "Packages",
+                     "CVET declaration", "CUDA/CUDABO", "Status", "Comment"])
+    for bond in found:
+        writer.writerow([
+            bond.day.isoformat(), bond.truck_number, bond.container_number, bond.consignee, bond.goods,
+            bond.packages if bond.packages is not None else "", bond.cvet_declaration, bond.cuda,
+            "Complete" if bond.is_complete else "Draft", bond.comment,
+        ])
+    return response
+
+
+@company_required
+def bond_form(request, pk=None):
+    """Adds a new bond, or edits one when pk is given."""
+    company = request.user.company
+    bond = get_object_or_404(Bond, pk=pk, company=company) if pk else None
+    form = BondForm(instance=bond, company=company, initial=None if bond else {"day": timezone.localdate()})
+
+    if request.method == "POST":
+        form = BondForm(request.POST, instance=bond, company=company)
+        if form.is_valid():
+            saved = form.save(commit=False)
+            if not bond:
+                saved.company = company
+                saved.created_by = request.user
+            saved.save()
+            state = "complete" if saved.is_complete else "saved as a draft. Finish it whenever the details arrive"
+            messages.success(request, f"The bond for {saved.truck_number} is {state}.")
+            return redirect("book:bonds")
+
+    return render(request, "book/bond_form.html", {"form": form, "bond": bond})
+
+
+@require_POST
+@manager_required
+def delete_bond(request, pk):
+    bond = get_object_or_404(Bond, pk=pk, company=request.user.company)
+    bond.delete()
+    messages.success(request, f"The bond for {bond.truck_number} was removed.")
+    return redirect("book:bonds")

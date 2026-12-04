@@ -1,0 +1,82 @@
+{% extends "layouts/app.html" %}
+{% load icons %}
+
+{% block title %}Bonds{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Bonds Registry</h1>
+    <p>A register of bond records, kept apart from the Business Book. A truck can have several bonds.{% if drafts %} {{ drafts }} draft{{ drafts|pluralize }} still to finish.{% endif %}</p>
+  </div>
+  <div class="head-actions">
+    <a class="btn btn-plain" href="{% url 'book:export_bonds' %}?{{ query }}">Download for Excel</a>
+    <a class="btn btn-main" href="{% url 'book:new_bond' %}">{% icon "add" %} New bond</a>
+  </div>
+</div>
+
+<form class="filter-bar bond-filters panel" method="get" role="search">
+  <div class="field">
+    <label for="truck">Truck number starts with</label>
+    <input id="truck" type="text" name="truck" value="{{ filters.truck }}">
+  </div>
+  <div class="field">
+    <label for="month">Month</label>
+    <input id="month" type="month" name="month" value="{{ filters.month }}">
+  </div>
+  <div class="field">
+    <label for="status">Status</label>
+    <select id="status" name="status">
+      <option value="">All</option>
+      <option value="draft" {% if filters.status == "draft" %}selected{% endif %}>Draft</option>
+      <option value="complete" {% if filters.status == "complete" %}selected{% endif %}>Complete</option>
+    </select>
+  </div>
+  <div class="filter-actions">
+    <button class="btn btn-main" type="submit">{% icon "search" %} Search</button>
+    <a href="{% url 'book:bonds' %}">Clear</a>
+  </div>
+</form>
+
+<section class="section">
+  {% if page.object_list %}
+    <div class="table-wrap">
+      <table class="stack book-table">
+        <thead>
+          <tr><th>Date</th><th>Truck</th><th>Consignee and goods</th><th>Packages</th><th>CVET declaration</th><th>CUDA/CUDABO</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {% for bond in page.object_list %}
+            <tr>
+              <td class="number">{{ bond.day|date:"j M Y" }}</td>
+              <td>
+                <a class="row-link" href="{% url 'book:edit_bond' bond.pk %}"><strong>{{ bond.truck_number }}</strong></a>
+                {% if bond.container_number %}<span class="muted">{{ bond.container_number }}</span>{% endif %}
+              </td>
+              <td>
+                {{ bond.consignee|default:"No consignee yet" }}
+                {% if bond.goods %}<span class="muted">{{ bond.goods }}</span>{% endif %}
+              </td>
+              <td class="number">{% if bond.packages is not None %}{{ bond.packages }} packages{% endif %}</td>
+              <td>{{ bond.cvet_declaration|default:"" }}</td>
+              <td>{{ bond.cuda|default:"" }}</td>
+              <td>{% if bond.is_complete %}<span class="tag green">Complete</span>{% else %}<span class="tag">Draft</span>{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if page.has_other_pages %}
+      <nav class="pager" aria-label="Pages">
+        {% if page.has_previous %}<a href="?{{ query }}&page={{ page.previous_page_number }}">Newer</a>{% endif %}
+        <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a href="?{{ query }}&page={{ page.next_page_number }}">Older</a>{% endif %}
+      </nav>
+    {% endif %}
+  {% elif filters.truck or filters.month or filters.status %}
+    <p class="empty">No bonds match these filters. <a href="{% url 'book:bonds' %}">Clear them</a> to see everything.</p>
+  {% else %}
+    <p class="empty">No bonds yet. Press New bond to add the first one.</p>
+  {% endif %}
+</section>
+{% endblock %}
