@@ -1,0 +1,48 @@
+{% load icons %}
+{% comment %}
+  One row of Edit as grid. Also drawn once, empty, inside a <template> for "Add row":
+  then row.operation is None and the page's JavaScript copies it.
+{% endcomment %}
+<tr class="{% if row.sent %}changed{% endif %}{% if row.form.errors %} has-problem{% endif %}" data-row data-pk="{{ row.operation.pk|default_if_none:'' }}" data-seen="{{ row.seen }}"{% if row.sent %} data-sent{% endif %}>
+  <th class="grid-ref" scope="row" data-reference>
+    {% if row.operation %}
+      <input type="hidden" name="row" value="{{ row.operation.pk }}">
+      <input type="hidden" name="{{ row.prefix }}-seen" value="{{ row.seen }}">
+      <a href="{% url 'book:operation' row.operation.pk %}">{{ row.operation.reference }}</a>
+    {% else %}
+      <span class="muted">New</span>
+    {% endif %}
+  </th>
+  {% for name, width, field in row.details %}
+    {% if field %}
+      <td{% if field.errors %} class="cell-problem"{% endif %}>{{ field }}</td>
+    {% else %}
+      <td{% if row.consignee_problem %} class="cell-problem"{% endif %}>
+        <input type="text"{% if row.operation %} name="{{ row.prefix }}-consignee"{% endif %} value="{{ row.consignee }}" list="grid-customers" maxlength="150" data-field="consignee" aria-label="Consignee, {{ row.operation.reference|default:'new row' }}">
+      </td>
+    {% endif %}
+  {% endfor %}
+  {% for field in row.charges %}
+    <td{% if field.errors %} class="cell-problem"{% endif %}>{{ field }}</td>
+  {% endfor %}
+  {% for currency, dated, total in row.totals %}
+    <td class="grid-figure" data-total="{{ currency }}" data-dated="{{ dated }}">{{ total|floatformat:"2g" }}</td>
+  {% endfor %}
+  <td class="grid-figure" data-record>{% if row.missing %}{{ row.missing }} missing{% else %}Complete{% endif %}</td>
+  <td{% if row.comment.errors %} class="cell-problem"{% endif %}>{{ row.comment }}</td>
+  <td{% if row.status.errors %} class="cell-problem"{% endif %}>{{ row.status }}</td>
+  <td class="grid-save">
+    <button class="btn btn-small btn-plain" type="button" data-save-row hidden>Save</button>
+    <span class="row-state" data-row-state></span>
+  </td>
+</tr>
+{% if row.form.errors %}
+  <tr class="grid-problems">
+    <td colspan="{{ column_count }}">
+      <div class="grid-problem-text">
+        {% icon "error" %}
+        <span>{{ row.operation.reference }}: {% for problem in row.problems %}{{ problem }}{% if not forloop.last %} {% endif %}{% endfor %}</span>
+      </div>
+    </td>
+  </tr>
+{% endif %}

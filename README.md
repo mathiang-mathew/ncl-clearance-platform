@@ -196,11 +196,13 @@ It follows NimOps, so people moving from NimOps find the same fields.
 - **Spending at the border** in the field ledger can be linked to an operation.
 - **Statements**: every customer has a printable statement of all their operations, charges,
   payments and what they still owe.
-- **Edit as grid**: the operations in the current filter in one table, like a spreadsheet,
-  with a box for every detail and every "once per truck" charge. Enter moves down a column.
-  Only the rows that changed are sent, and they are saved together only if every one is right.
-  If someone else saved a truck after the grid was opened, the grid says so instead of
-  overwriting their work.
+- **Edit as grid**: like NimOps' grid. The operations in the current filter sit in one table
+  with a box for every detail and every "once per truck" charge, then the charges total, the
+  record status (complete, or how many needed charges are missing), the comment and the status.
+  Each row saves on its own and shows Saved once it is stored. "Add row" adds a new operation,
+  and rows copied from Excel can be pasted in (dates day first, like 4/12/2026). Arrows, Tab and
+  Enter move, Escape undoes a box and Ctrl+Enter saves the row. If someone else saved a truck
+  after the grid was opened, the grid says so instead of overwriting their work.
 - **Bonds Registry**: date, truck, container no., consignee, goods, packages, CVET declaration,
   CUDA/CUDABO and a comment. A bond is a draft until every field but the comment is filled in.
 

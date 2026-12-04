@@ -8,6 +8,7 @@ urlpatterns = [
     path("book/", views.business_book, name="business_book"),
     path("book/export/", views.export_business_book, name="export_business_book"),
     path("book/grid/", views.edit_as_grid, name="grid"),
+    path("book/grid/save/", views.grid_save_row, name="grid_save_row"),
     path("book/new/", views.new_operation, name="new_operation"),
     path("book/<int:pk>/", views.operation_page, name="operation"),
     path("book/<int:pk>/edit/", views.edit_operation, name="edit_operation"),

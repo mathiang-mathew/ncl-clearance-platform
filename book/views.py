@@ -16,7 +16,7 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -208,8 +208,9 @@ def business_book(request):
 @company_required
 def edit_as_grid(request):
     """
-    The operations in the current filter, in a table to change many at once.
-    Only the rows that changed are sent and saved, and only if every one of them is right.
+    The operations in the current filter, in a table like a spreadsheet, as in NimOps.
+    With JavaScript each row saves on its own (grid_save_row below). Without it, this page
+    is one form: the sent rows are saved together, and only if every one of them is right.
     """
     company = request.user.company
     found, filters = filtered_operations(request)
@@ -223,22 +224,36 @@ def edit_as_grid(request):
             return redirect(request.get_full_path())
         if any(row.sent for row in rows):
             messages.error(request, "Nothing was saved yet. Fix the rows marked in red, then save again.")
-        else:
-            messages.info(request, "There were no changes to save.")
     else:
         rows, charges = grid.build_rows(company, page.object_list)
 
+    currencies = grid.currencies_of(charges)
     return render(request, "book/grid.html", {
         "page": page,
         "rows": rows,
+        "blank": grid.blank_row(company, charges, timezone.localdate()),
         "charges": charges,
+        "currencies": currencies,
         "detail_columns": grid.DETAIL_COLUMNS,
-        "column_count": len(grid.DETAIL_COLUMNS) + len(charges) + 2,
+        "column_count": len(grid.DETAIL_COLUMNS) + len(charges) + len(currencies) + 5,
         "filters": filters,
         "statuses": Operation.STATUS_CHOICES,
         "query": request.GET.urlencode(),
         "customer_names": company.customers.filter(is_active=True).order_by("name").values_list("name", flat=True),
     })
+
+
+@require_POST
+@company_required
+def grid_save_row(request):
+    """Saves one row of the grid, sent by the page's JavaScript. An empty operation number adds a new operation."""
+    company = request.user.company
+    pk = request.POST.get("operation", "")
+    operation = None
+    if pk:
+        operation = get_object_or_404(Operation.objects.prefetch_related("charges"), pk=pk, company=company)
+    result = grid.save_one(company, operation, request.POST, request.user)
+    return JsonResponse(result, status=200 if result["saved"] else 400)
 
 
 @company_required

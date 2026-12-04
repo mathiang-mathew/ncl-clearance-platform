@@ -1690,6 +1690,71 @@ td .muted {
 .grid-table .w-medium { width: 140px; }
 .grid-table .w-wide { width: 210px; }
 .grid-table .w-money { width: 130px; }
+.grid-table .w-save { width: 190px; }
+
+/* Figures the grid works out: the charges total and the record status */
+.grid-table .grid-figure {
+  padding: 0 10px;
+  background: var(--tint);
+  color: var(--ink);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.grid-table [data-record] {
+  text-align: left;
+}
+
+.grid-table .grid-save {
+  padding: 0 10px;
+  white-space: nowrap;
+}
+
+.grid-save .btn + .row-state {
+  margin-left: 8px;
+}
+
+.grid-save .btn {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+
+.row-state {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.row-state[data-state="saving"] {
+  color: var(--muted);
+}
+
+.row-state[data-state="saved"] {
+  color: var(--green);
+}
+
+.row-state[data-state="failed"] {
+  color: var(--stamp);
+}
+
+/* Above the grid: how many rows, what is not saved yet, and the keys */
+.grid-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 20px;
+  margin-bottom: 10px;
+  font-size: 15px;
+}
+
+.grid-info strong {
+  font-weight: 600;
+}
+
+/* The keys are always on their own line, so the line above does not jump while saving */
+.grid-info .muted {
+  flex-basis: 100%;
+}
 
 /* The boxes fill their cells with no border of their own, like a spreadsheet */
 .grid-table input,
@@ -1707,6 +1772,14 @@ td .muted {
 
 .grid-table input[type="number"] {
   text-align: right;
+  -moz-appearance: textfield;
+}
+
+/* No up and down arrows in amount boxes: the arrow keys move between rows instead */
+.grid-table input[type="number"]::-webkit-inner-spin-button,
+.grid-table input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 .grid-table input:focus,
@@ -1774,17 +1847,11 @@ td .muted {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
   gap: 12px;
   margin-top: 12px;
   padding: 12px 0;
   background: var(--white);
   border-top: 1px solid var(--rule);
-}
-
-.grid-bar [data-grid-count] {
-  margin-right: auto;
-  color: var(--muted);
 }
 
 

@@ -13,6 +13,7 @@ from accounts.models import Company, User
 from money import cash
 from money.models import BankAccount, CashEntry
 
+from . import grid
 from .models import Bond, Charge, Customer, Operation, OperationPayment
 
 PASSWORD = "Border-post-2026"
@@ -477,3 +478,60 @@ class GridTests(BookTestCase):
         self.client.post(reverse("book:edit_operation", args=[self.first.pk]), data)
         self.first.refresh_from_db()
         self.assertEqual(self.first.customer, self.kenyi)
+
+    # ---------- Saving one row at a time, as the page's JavaScript does ----------
+
+    def save_row(self, operation, **changes):
+        """Sends one row like the page does: plain box names, the operation number and when it was seen."""
+        if operation:
+            values = {name.split("-", 1)[1]: value for name, value in self.row_values(operation).items()}
+            values["operation"] = operation.pk
+        else:
+            values = {"day": self.today.isoformat(), "status": "in_progress", "operation": ""}
+        values.update(changes)
+        return self.client.post(reverse("book:grid_save_row"), values, HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+
+    def test_one_row_saves_on_its_own(self):
+        response = self.save_row(self.first, truck_number="uax 999z", **{f"charge_{self.tariff.pk}": "2500"})
+        answer = response.json()
+        self.assertTrue(answer["saved"])
+        self.assertEqual(answer["values"]["truck_number"], "UAX 999Z")  # tidied, so the box shows it
+        self.first.refresh_from_db()
+        self.assertEqual(answer["seen"], self.first.updated_at.isoformat())
+        self.assertEqual(self.first.charges.get(charge=self.tariff).amount, Decimal("2500"))
+
+    def test_a_new_row_adds_an_operation_with_its_reference(self):
+        answer = self.save_row(None, truck_number="kbz 777x", consignee="Kenyi Traders",
+                               **{f"charge_{self.tariff.pk}": "1000"}).json()
+        operation = Operation.objects.get(pk=answer["pk"])
+        self.assertEqual(answer["reference"], f"NCL-{self.today.year}-000003")
+        self.assertEqual((operation.truck_number, operation.customer, operation.created_by), ("KBZ 777X", self.kenyi, self.officer))
+        self.assertEqual(operation.charges.get().amount, Decimal("1000"))
+
+    def test_a_wrong_row_says_which_boxes_to_fix(self):
+        response = self.save_row(self.first, truck_number="#", day="")
+        self.assertEqual(response.status_code, 400)
+        answer = response.json()
+        self.assertEqual(answer["boxes"], ["day", "truck_number"])
+        self.assertIn("Truck: Use 3 to 50 letters, numbers, spaces, hyphens or slashes.", answer["problems"])
+
+    def test_one_row_changed_by_someone_else_is_refused(self):
+        Operation.objects.filter(pk=self.first.pk).update(updated_at=timezone.now() + timedelta(seconds=5))
+        values = self.row_values(self.first)
+        values = {name.split("-", 1)[1]: value for name, value in values.items()}
+        values.update({"operation": self.first.pk, "seen": "2020-01-01T00:00:00+00:00", "goods": "Cement"})
+        answer = self.client.post(reverse("book:grid_save_row"), values).json()
+        self.assertFalse(answer["saved"])
+        self.assertIn(grid.CHANGED_BY_SOMEONE_ELSE, answer["problems"])
+
+    def test_another_companys_operation_cannot_be_saved(self):
+        theirs = self.make_operation(1, "SSD 111A", company=self.other_company)
+        response = self.client.post(reverse("book:grid_save_row"), {"operation": theirs.pk, "truck_number": "SSD 111A"})
+        self.assertEqual(response.status_code, 404)
+
+    def test_grid_shows_totals_record_status_and_a_blank_row_to_copy(self):
+        self.save_row(self.first, **{f"charge_{self.tariff.pk}": "2500"})
+        page = self.client.get(reverse("book:grid"))
+        self.assertContains(page, "2,500.00")
+        self.assertContains(page, "15 missing")  # 16 needed charges, Tariff filled in
+        self.assertContains(page, "<template data-blank-row>")
