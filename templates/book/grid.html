@@ -1,0 +1,98 @@
+{% extends "layouts/app.html" %}
+{% load assets icons %}
+
+{% block title %}Edit as grid{% endblock %}
+{% block main_class %} main-wide{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="back-link" href="{% url 'book:business_book' %}?{{ query }}">Business Book</a>
+    <h1>Edit as grid</h1>
+    <p>Change many operations at once, like in a spreadsheet. Enter moves down a column. Shaded boxes are needed charges still empty: type 0 where there is no charge.</p>
+  </div>
+</div>
+
+{% include "book/includes/book_filters.html" %}
+
+<section class="section">
+  {% if rows %}
+    <form class="grid-form" method="post" novalidate data-grid>
+      {% csrf_token %}
+      <datalist id="grid-customers">
+        {% for name in customer_names %}<option value="{{ name }}">{% endfor %}
+      </datalist>
+
+      <div class="grid-wrap">
+        <table class="grid-table">
+          <thead>
+            <tr>
+              <th class="grid-ref" scope="col">Reference</th>
+              {% for name, label, width in detail_columns %}<th class="w-{{ width }}" scope="col">{{ label }}</th>{% endfor %}
+              {% for charge in charges %}
+                <th class="w-money" scope="col">{{ charge.name }}<span>{{ charge.currency }}{% if charge.required %}, needed{% endif %}</span></th>
+              {% endfor %}
+              <th class="w-wide" scope="col">Comment</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+              <tr class="{% if row.sent %}changed{% endif %}{% if row.form.errors %} has-problem{% endif %}" data-row {% if row.sent %}data-sent{% endif %}>
+                <th class="grid-ref" scope="row">
+                  <input type="hidden" name="row" value="{{ row.operation.pk }}">
+                  <input type="hidden" name="{{ row.prefix }}-seen" value="{{ row.seen }}">
+                  <a href="{% url 'book:operation' row.operation.pk %}">{{ row.operation.reference }}</a>
+                </th>
+                {% for name, width, field in row.details %}
+                  {% if field %}
+                    <td{% if field.errors %} class="cell-problem"{% endif %}>{{ field }}</td>
+                  {% else %}
+                    <td{% if row.consignee_problem %} class="cell-problem"{% endif %}>
+                      <input type="text" name="{{ row.prefix }}-consignee" value="{{ row.consignee }}" list="grid-customers" maxlength="150" aria-label="Consignee, {{ row.operation.reference }}">
+                    </td>
+                  {% endif %}
+                {% endfor %}
+                {% for field in row.charges %}
+                  <td{% if field.errors %} class="cell-problem"{% endif %}>{{ field }}</td>
+                {% endfor %}
+                <td{% if row.comment.errors %} class="cell-problem"{% endif %}>{{ row.comment }}</td>
+              </tr>
+              {% if row.form.errors %}
+                <tr class="grid-problems">
+                  <td colspan="{{ column_count }}">
+                    <div class="grid-problem-text">
+                      {% icon "error" %}
+                      <span>{{ row.operation.reference }}: {% for problem in row.problems %}{{ problem }}{% if not forloop.last %} {% endif %}{% endfor %}</span>
+                    </div>
+                  </td>
+                </tr>
+              {% endif %}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid-bar">
+        <span data-grid-count aria-live="polite">No changes yet.</span>
+        <button class="btn btn-plain" type="button" data-grid-undo disabled>Undo changes</button>
+        <button class="btn btn-main" type="submit">Save changes</button>
+      </div>
+    </form>
+
+    {% if page.has_other_pages %}
+      <nav class="pager" aria-label="Pages">
+        {% if page.has_previous %}<a href="?{{ query }}&page={{ page.previous_page_number }}">Newer</a>{% endif %}
+        <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a href="?{{ query }}&page={{ page.next_page_number }}">Older</a>{% endif %}
+      </nav>
+      <p class="muted space-top">Save your changes before moving to another page.</p>
+    {% endif %}
+  {% elif filters.truck or filters.consignee or filters.month or filters.status %}
+    <p class="empty">No operations match these filters. <a href="{% url 'book:grid' %}">Clear them</a> to see everything.</p>
+  {% else %}
+    <p class="empty">No operations yet. <a href="{% url 'book:new_operation' %}">Record the first truck</a>, then come back here to edit many at once.</p>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}<script src="{% asset 'js/grid.js' %}"></script>{% endblock %}

@@ -17,8 +17,8 @@ forms field for field.
 | Phase | What it covers | Status |
 | --- | --- | --- |
 | 1. Foundation | Company sign-up and approval, sign in, roles, staff invitations, company details and logo | Done |
-| 2. Business Book | Operations with NimOps' charges, dated entries, consignee payments, balances, statements, download for Excel | Done |
-| 3. Documents and bonds | Bonds Registry (done). Documents per truck, phone photos and scans | Started |
+| 2. Business Book | Operations with NimOps' charges, dated entries, consignee payments, balances, statements, edit as grid, download for Excel | Done |
+| 3. Documents and bonds | Bonds Registry. Documents per truck, with phone photos and scans | Done |
 | 4. Money | Cash book with a daily cash count, bank accounts, field ledger | Done |
 | 5. Manager tools | Announcements, leave requests, staff debts, cash and operations figures | Done |
 | 6. Customer portal | Consignment owners follow their trucks and upload documents | Planned |
@@ -55,13 +55,14 @@ set `FEE_PAYMENT_DETAILS` in `.env`.
   restores agencies when the monthly fee is late or paid, at `/admin/`.
 - **Manager**: runs their company's workspace, invites staff, posts announcements and
   decides on leave and debt requests.
-- **Field officer**: records operations and bonds, adds customers, records what they spend
-  at the border, and asks for leave and debts.
+- **Field officer**: records operations and bonds, uploads truck documents, adds customers,
+  records what they spend at the border, and asks for leave and debts.
 - **Finance officer**: keeps the charge list, records consignee payments, the cash book and
   the bank accounts, and gives field officers money for the border.
 
 Everyone sees the Business Book, the bonds, the customers and the charge list. Only managers
-and finance officers see the cash book, the bank accounts and cash figures.
+and finance officers see the cash book, the bank accounts and cash figures. Only managers
+and field officers see the truck documents, as in NimOps.
 
 ## Run it on your laptop
 
@@ -115,7 +116,8 @@ python manage.py test
 The tests cover signing up, approval, invitations, roles, pausing and restoring access,
 the monthly fee (paid until dates, receipts, reminders), announcements, leave and debt
 requests, customers and charges, the Business Book (references, needed charges, dated
-entries, payments, statements), the Bonds Registry, the cash book, daily closing, bank
+entries, payments, statements, edit as grid), the Bonds Registry, truck documents (file
+checks, privacy, removing files), the cash book, daily closing, bank
 accounts and the field ledger, and checks that one company can never reach another
 company's records.
 
@@ -136,6 +138,9 @@ billing/         The monthly fee: payments, paid until dates, reminders
   fees.py          The fee rules in one place
 book/            The Business Book, bonds, customers and the charge list
   operations.py    The Business Book rules: references, totals, payments, standard charges
+  grid.py          Edit as grid: many operations changed at once
+documents/       Truck documents: scans and photos, kept private
+  storage.py       Saves document files in the private folder, outside the web's reach
 team/            Announcements, leave requests and staff debts
 money/           Cash book, daily cash count, bank accounts, field ledger
   cash.py          The cash book rules: balances, closing and locking days
@@ -191,8 +196,28 @@ It follows NimOps, so people moving from NimOps find the same fields.
 - **Spending at the border** in the field ledger can be linked to an operation.
 - **Statements**: every customer has a printable statement of all their operations, charges,
   payments and what they still owe.
+- **Edit as grid**: the operations in the current filter in one table, like a spreadsheet,
+  with a box for every detail and every "once per truck" charge. Enter moves down a column.
+  Only the rows that changed are sent, and they are saved together only if every one is right.
+  If someone else saved a truck after the grid was opened, the grid says so instead of
+  overwriting their work.
 - **Bonds Registry**: date, truck, container no., consignee, goods, packages, CVET declaration,
   CUDA/CUDABO and a comment. A bond is a draft until every field but the comment is filled in.
+
+## How documents work
+
+- **A document** is one paper for one truck, like a commercial invoice, with one or more files:
+  PDFs, or JPG and PNG photos of its pages. Up to 20 MB each and 20 files at a time.
+  Documents are found by truck number, month and type, and show on the truck's page in the
+  Business Book.
+- **On a phone**, "Take a picture" and "Scan a document" open the camera. Each photo is added
+  to the list, so all the pages go up together. Photos are made smaller before they are sent,
+  and a scan is turned black and white with bright paper, so it is easy to read.
+- **Checks**: the platform looks at the first bytes of every file, so a file named `.pdf`
+  that is really something else is refused.
+- **Privacy**: files are saved in `private_files/`, not in `media/`, so they have no web
+  address. They only open through the Documents pages, for the company's own managers and
+  field officers. A file can be removed by a manager or by the person who added it.
 
 ## Rebranding the platform
 
@@ -219,6 +244,9 @@ When we deploy, the server needs:
 - `DEBUG=False`, a long random `SECRET_KEY`, and the real domain in `ALLOWED_HOSTS`
 - Email settings (`EMAIL_HOST` and the rest), so invitations and password links are really sent
 - Gunicorn to run Django, with Nginx in front serving `/static/` and `/media/`
+  (never `private_files/`, which only Django may read)
+- Nginx's `client_max_body_size` raised to about 400M, for uploads of 20 files of 20 MB
+- Daily backups of the database and of the `private_files/` folder
 - `python manage.py collectstatic` after every update
 - A daily job (cron) that runs `python manage.py send_fee_reminders` every morning
 

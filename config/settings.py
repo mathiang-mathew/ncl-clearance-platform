@@ -121,9 +121,13 @@ MEDIA_ROOT = BASE_DIR / "media"
 # Truck documents (scans and photos) are private. They are kept outside the media
 # folder, so the web server never hands them out. They only open through the
 # Documents pages, after checking the person's company and role.
-PRIVATE_FILES_ROOT = Path(os.getenv("PRIVATE_FILES_ROOT", BASE_DIR / "private_files"))
+PRIVATE_FILES_ROOT = Path(os.getenv("PRIVATE_FILES_ROOT") or BASE_DIR / "private_files")
 DOCUMENT_MAX_MB = 20     # biggest file allowed
 DOCUMENT_MAX_FILES = 20  # most files in one upload
+
+# Edit as grid can send many boxes at once (50 trucks with all their charges).
+# The page's JavaScript only sends changed rows, but without it every row is sent.
+DATA_UPLOAD_MAX_NUMBER_FIELDS = 10000
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

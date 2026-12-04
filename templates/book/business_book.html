@@ -10,6 +10,7 @@
     <p>One record per clearance operation. A truck can have several operations, each with its own reference.</p>
   </div>
   <div class="head-actions">
+    <a class="btn btn-plain" href="{% url 'book:grid' %}?{{ query }}">{% icon "table_edit" %} Edit as grid</a>
     <a class="btn btn-plain" href="{% url 'book:export_business_book' %}?{{ query }}">Download for Excel</a>
     <a class="btn btn-main" href="{% url 'book:new_operation' %}">{% icon "add" %} New operation</a>
   </div>
@@ -28,33 +29,7 @@
   {% endfor %}
 </div>
 
-<form class="filter-bar panel" method="get" role="search">
-  <div class="field">
-    <label for="truck">Truck number starts with</label>
-    <input id="truck" type="text" name="truck" value="{{ filters.truck }}">
-  </div>
-  <div class="field">
-    <label for="consignee">Consignee contains</label>
-    <input id="consignee" type="text" name="consignee" value="{{ filters.consignee }}">
-  </div>
-  <div class="field">
-    <label for="month">Month</label>
-    <input id="month" type="month" name="month" value="{{ filters.month }}">
-  </div>
-  <div class="field">
-    <label for="status">Status</label>
-    <select id="status" name="status">
-      <option value="">All</option>
-      {% for value, label in statuses %}
-        <option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ label }}</option>
-      {% endfor %}
-    </select>
-  </div>
-  <div class="filter-actions">
-    <button class="btn btn-main" type="submit">{% icon "search" %} Search</button>
-    <a href="{% url 'book:business_book' %}">Clear</a>
-  </div>
-</form>
+{% include "book/includes/book_filters.html" %}
 
 <section class="section">
   {% if page.object_list %}

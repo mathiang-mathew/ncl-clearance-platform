@@ -1,0 +1,32 @@
+{% load icons %}
+{% comment %}
+  The filters for the Business Book, also used by Edit as grid: truck, consignee, month, status.
+  The form sends the filters to the page it is on.
+{% endcomment %}
+<form class="filter-bar panel" method="get" role="search">
+  <div class="field">
+    <label for="truck">Truck number starts with</label>
+    <input id="truck" type="text" name="truck" value="{{ filters.truck }}">
+  </div>
+  <div class="field">
+    <label for="consignee">Consignee contains</label>
+    <input id="consignee" type="text" name="consignee" value="{{ filters.consignee }}">
+  </div>
+  <div class="field">
+    <label for="month">Month</label>
+    <input id="month" type="month" name="month" value="{{ filters.month }}">
+  </div>
+  <div class="field">
+    <label for="status">Status</label>
+    <select id="status" name="status">
+      <option value="">All</option>
+      {% for value, label in statuses %}
+        <option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="filter-actions">
+    <button class="btn btn-main" type="submit">{% icon "search" %} Search</button>
+    <a href="{{ request.path }}">Clear</a>
+  </div>
+</form>

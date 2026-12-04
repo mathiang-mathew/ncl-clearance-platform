@@ -141,7 +141,7 @@
     </div>
   </aside>
 
-  <main class="main">
+  <main class="main{% block main_class %}{% endblock %}">
     {% include "includes/notices.html" %}
     {% block content %}{% endblock %}
   </main>

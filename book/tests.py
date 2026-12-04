@@ -358,3 +358,122 @@ class StatementAndDashboardTests(BookTestCase):
         page = self.client.get(reverse("workspace:home"))
         self.assertNotContains(page, "Cash in the office box")
         self.assertContains(page, "Operations: in progress")
+
+
+class GridTests(BookTestCase):
+    """Edit as grid: many operations changed at once."""
+
+    def setUp(self):
+        super().setUp()
+        from . import operations
+
+        operations.load_standard_charges(self.company)
+        self.today = timezone.localdate()
+        self.kenyi = Customer.objects.create(company=self.company, name="Kenyi Traders")
+        self.first = self.make_operation(1, "UAX 123B")
+        self.second = self.make_operation(2, "UBF 902K")
+        self.tariff = self.company.charges.get(name="Tariff")
+        self.client.force_login(self.officer)
+
+    def make_operation(self, number, truck, company=None):
+        company = company or self.company
+        return Operation.objects.create(
+            company=company, number=number, reference=f"NCL-{self.today.year}-{number:06d}",
+            day=self.today, truck_number=truck, customer=self.kenyi if company == self.company else None,
+        )
+
+    def row_values(self, operation, **changes):
+        """What the grid sends for one row: every box as it is now, with these changes."""
+        operation.refresh_from_db()
+        p = f"op{operation.pk}"
+        values = {
+            f"{p}-seen": operation.updated_at.isoformat(),
+            f"{p}-day": operation.day.isoformat(),
+            f"{p}-truck_number": operation.truck_number,
+            f"{p}-container_number": operation.container_number,
+            f"{p}-consignee": operation.customer.name if operation.customer else "",
+            f"{p}-goods": operation.goods,
+            f"{p}-facilitator": operation.facilitator,
+            f"{p}-status": operation.status,
+            f"{p}-comment": operation.comment,
+        }
+        amounts = {row.charge_id: row.amount for row in operation.charges.all()}
+        for charge in self.company.charges.filter(is_active=True, kind=Charge.ONCE):
+            values[f"{p}-charge_{charge.pk}"] = amounts.get(charge.pk, "")
+        for name, value in changes.items():
+            values[f"{p}-{name}"] = value
+        return values
+
+    def save_grid(self, *rows):
+        """rows: (operation, values) pairs, like the page sends for the changed rows only."""
+        data = {"row": [operation.pk for operation, _ in rows]}
+        for _, values in rows:
+            data.update(values)
+        return self.client.post(reverse("book:grid"), data, follow=True)
+
+    def test_grid_shows_the_filtered_operations_with_a_box_per_charge(self):
+        page = self.client.get(reverse("book:grid"), {"truck": "uax"})
+        self.assertContains(page, self.first.reference)
+        self.assertNotContains(page, self.second.reference)
+        self.assertContains(page, f'name="op{self.first.pk}-charge_{self.tariff.pk}"')
+        self.assertContains(page, 'value="Kenyi Traders"')
+
+    def test_only_the_sent_rows_are_saved(self):
+        response = self.save_grid(
+            (self.first, self.row_values(self.first, truck_number="uax 999z", **{f"charge_{self.tariff.pk}": "2500"})),
+        )
+        self.assertContains(response, "Saved 1 operation.")
+        self.first.refresh_from_db()
+        self.assertEqual(self.first.truck_number, "UAX 999Z")
+        self.assertEqual(self.first.charges.get(charge=self.tariff).amount, Decimal("2500"))
+        self.assertFalse(self.second.charges.exists())
+
+    def test_one_wrong_row_means_nothing_is_saved(self):
+        response = self.save_grid(
+            (self.first, self.row_values(self.first, goods="Cement")),
+            (self.second, self.row_values(self.second, truck_number="#")),
+        )
+        self.assertContains(response, "Nothing was saved yet.")
+        self.assertContains(response, "Truck: Use 3 to 50 letters")
+        self.first.refresh_from_db()
+        self.assertEqual(self.first.goods, "")
+
+    def test_a_truck_changed_by_someone_else_is_not_overwritten(self):
+        values = self.row_values(self.first, goods="Cement")
+        # Someone saves the truck on its own page while the grid is open
+        Operation.objects.filter(pk=self.first.pk).update(updated_at=timezone.now() + timedelta(seconds=5))
+        response = self.save_grid((self.first, values))
+        self.assertContains(response, "Someone else saved this truck")
+        self.first.refresh_from_db()
+        self.assertEqual(self.first.goods, "")
+
+    def test_consignee_is_matched_by_name_or_added(self):
+        Customer.objects.create(company=self.company, name="Lado Hardware")
+        self.save_grid(
+            (self.first, self.row_values(self.first, consignee="lado hardware")),
+            (self.second, self.row_values(self.second, consignee="Juba Millers")),
+        )
+        self.first.refresh_from_db()
+        self.second.refresh_from_db()
+        self.assertEqual(self.first.customer.name, "Lado Hardware")
+        self.assertEqual(self.second.customer.name, "Juba Millers")
+        self.assertEqual(self.company.customers.count(), 3)
+
+    def test_rows_from_another_company_are_ignored(self):
+        theirs = self.make_operation(1, "SSD 111A", company=self.other_company)
+        self.save_grid((theirs, self.row_values(theirs, goods="Changed")))
+        theirs.refresh_from_db()
+        self.assertEqual(theirs.goods, "")
+
+    def test_a_switched_off_consignee_stays_on_the_truck(self):
+        self.kenyi.is_active = False
+        self.kenyi.save()
+        self.save_grid((self.first, self.row_values(self.first, goods="Cement")))
+        self.first.refresh_from_db()
+        self.assertEqual((self.first.goods, self.first.customer), ("Cement", self.kenyi))
+
+        # The operation's own form keeps it too
+        data = {"day": self.today.isoformat(), "truck_number": "UAX 123B", "status": "in_progress", "customer": self.kenyi.pk}
+        self.client.post(reverse("book:edit_operation", args=[self.first.pk]), data)
+        self.first.refresh_from_db()
+        self.assertEqual(self.first.customer, self.kenyi)

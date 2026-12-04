@@ -25,7 +25,7 @@ from accounts.decorators import company_required, manager_required
 from accounts.models import User
 from money import cash
 
-from . import operations
+from . import grid, operations
 from .forms import BondForm, ChargeForm, CustomerForm, DatedEntryForm, OperationForm, OperationPaymentForm
 from .models import Bond, Charge, Customer, Operation, OperationCharge, OperationPayment
 
@@ -202,6 +202,42 @@ def business_book(request):
         "query": request.GET.urlencode(),
         "owed": operations.owed_by_customers(company),
         "in_progress": company.operations.filter(status=Operation.IN_PROGRESS).count(),
+    })
+
+
+@company_required
+def edit_as_grid(request):
+    """
+    The operations in the current filter, in a table to change many at once.
+    Only the rows that changed are sent and saved, and only if every one of them is right.
+    """
+    company = request.user.company
+    found, filters = filtered_operations(request)
+    page = Paginator(found.prefetch_related("charges"), 50).get_page(request.GET.get("page"))
+
+    if request.method == "POST":
+        rows, charges = grid.build_rows(company, page.object_list, request.POST)
+        saved = grid.save_rows(rows, request.user)
+        if saved:
+            messages.success(request, f"Saved {saved} operation{'s' if saved != 1 else ''}.")
+            return redirect(request.get_full_path())
+        if any(row.sent for row in rows):
+            messages.error(request, "Nothing was saved yet. Fix the rows marked in red, then save again.")
+        else:
+            messages.info(request, "There were no changes to save.")
+    else:
+        rows, charges = grid.build_rows(company, page.object_list)
+
+    return render(request, "book/grid.html", {
+        "page": page,
+        "rows": rows,
+        "charges": charges,
+        "detail_columns": grid.DETAIL_COLUMNS,
+        "column_count": len(grid.DETAIL_COLUMNS) + len(charges) + 2,
+        "filters": filters,
+        "statuses": Operation.STATUS_CHOICES,
+        "query": request.GET.urlencode(),
+        "customer_names": company.customers.filter(is_active=True).order_by("name").values_list("name", flat=True),
     })
 
 

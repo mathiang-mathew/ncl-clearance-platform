@@ -1,4 +1,5 @@
 from django import forms
+from django.db.models import Q
 from django.utils import timezone
 
 from money.models import BankAccount
@@ -110,17 +111,25 @@ class OperationForm(forms.ModelForm):
         widgets = {"day": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
         help_texts = {"truck_number": "3 to 50 letters, numbers, spaces, hyphens or slashes. For example: UAX 123B."}
 
-    def __init__(self, *args, company, **kwargs):
+    def __init__(self, *args, company, once_charges=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.company = company
-        self.fields["customer"].queryset = company.customers.filter(is_active=True).order_by("name")
+        # Active consignees, plus this truck's own even if it was switched off since,
+        # so saving the form never drops it by accident
+        self.fields["customer"].queryset = company.customers.filter(
+            Q(is_active=True) | Q(pk=self.instance.customer_id)
+        ).order_by("name")
         self.fields["customer"].empty_label = "Choose a consignee"
 
-        # One box per "once per truck" charge, filled with what the operation already has
-        self.once_charges = list(company.charges.filter(is_active=True, kind=Charge.ONCE))
+        # One box per "once per truck" charge, filled with what the operation already has.
+        # The grid passes the charge list in, so it is not read again for every row.
+        if once_charges is None:
+            once_charges = list(company.charges.filter(is_active=True, kind=Charge.ONCE))
+        self.once_charges = once_charges
         saved = {}
         if self.instance.pk:
-            saved = {row.charge_id: row.amount for row in self.instance.charges.filter(charge__in=self.once_charges)}
+            once_ids = {charge.pk for charge in once_charges}
+            saved = {row.charge_id: row.amount for row in self.instance.charges.all() if row.charge_id in once_ids}
         for charge in self.once_charges:
             self.fields[self.charge_field(charge)] = forms.DecimalField(
                 label=charge.name,
