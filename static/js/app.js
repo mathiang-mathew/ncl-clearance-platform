@@ -159,3 +159,26 @@ document.querySelectorAll("form[data-confirm]").forEach(function (form) {
     }
   });
 });
+
+// A "Show" button inside every password box, so people can check what they typed,
+// which matters most on a phone keyboard
+document.querySelectorAll(".field input[type=password]").forEach(function (box) {
+  const holder = document.createElement("div");
+  holder.className = "password-box";
+  box.parentNode.insertBefore(holder, box);
+  holder.append(box);
+
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "show-password";
+  button.textContent = "Show";
+  button.setAttribute("aria-label", "Show password");
+  holder.append(button);
+
+  button.addEventListener("click", function () {
+    const showing = box.type === "text";
+    box.type = showing ? "password" : "text";
+    button.textContent = showing ? "Show" : "Hide";
+    button.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+  });
+});

@@ -174,6 +174,38 @@ img {
 }
 
 
+/* A "Show" button inside password boxes (added by app.js) */
+.password-box {
+  position: relative;
+}
+
+.password-box input {
+  padding-right: 76px;
+}
+
+.show-password {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--brand);
+  font: 600 15px var(--body);
+  cursor: pointer;
+}
+
+/* Only with a mouse: on a phone a tap would leave it grey */
+@media (hover: hover) {
+  .show-password:hover {
+    background: var(--tint);
+  }
+}
+
+
 /* ---------- Buttons ---------- */
 
 .btn {
@@ -2059,6 +2091,29 @@ td .muted {
   }
 }
 
+
+/* Phones: the sign in pages get the same slim bar as inside the platform,
+   so the form is the first thing on the screen */
+@media (max-width: 600px) {
+  .entry-side {
+    flex-direction: row;
+    align-items: center;
+    padding: 10px 16px;
+  }
+
+  .entry-brand img {
+    width: auto;
+    height: 46px;
+  }
+
+  .entry-side .about {
+    display: none;
+  }
+
+  .entry-main {
+    padding: 32px 20px 48px;
+  }
+}
 
 /* ---------- Short laptop screens ----------
    With every menu link showing, the side menu is taller than many laptop screens.

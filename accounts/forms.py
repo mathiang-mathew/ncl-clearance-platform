@@ -9,7 +9,8 @@ from .models import Company, Invitation, User
 class SignInForm(AuthenticationForm):
     """Django's own sign in form, with labels that fit our screens."""
 
-    username = forms.EmailField(label="Email", widget=forms.EmailInput(attrs={"autofocus": True, "autocomplete": "email"}))
+    # "username" lets phones and browsers offer the sign in they saved for this site
+    username = forms.EmailField(label="Email", widget=forms.EmailInput(attrs={"autofocus": True, "autocomplete": "username"}))
     password = forms.CharField(label="Password", strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}))
 
     error_messages = {
