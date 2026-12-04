@@ -1,0 +1,110 @@
+{% extends "layouts/app.html" %}
+{% load assets icons %}
+
+{% block title %}{{ document.title }}, {{ document.truck_number }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="back-link" href="{% url 'documents:documents' %}">Documents</a>
+    <h1>{{ document.title }}</h1>
+    <p>Truck <a href="{% url 'documents:documents' %}?truck={{ document.truck_number|urlencode }}">{{ document.truck_number }}</a>, uploaded by {{ document.uploaded_by.full_name|default:"someone" }} on {{ document.uploaded_at|date:"j F Y, H:i" }}</p>
+  </div>
+</div>
+
+<div class="columns">
+  <div>
+    <section class="section">
+      <div class="section-head">
+        <h2>{{ files|length }} file{{ files|length|pluralize }}</h2>
+      </div>
+      <ul class="doc-files">
+        {% for item in files %}
+          <li class="doc-file">
+            <a class="doc-preview" href="{% url 'documents:open_file' item.pk %}" target="_blank" rel="noopener">
+              {% if item.is_image %}
+                <img src="{% url 'documents:open_file' item.pk %}" alt="{{ item.name }}" loading="lazy">
+              {% else %}
+                <span class="doc-pdf">{% icon "picture_as_pdf" %} PDF</span>
+              {% endif %}
+            </a>
+            <div class="doc-file-text">
+              <strong>{{ item.name }}</strong>
+              <span class="muted">{{ item.size|filesizeformat }}, added {{ item.added_at|date:"j M Y" }}</span>
+            </div>
+            <div class="doc-file-actions">
+              <a href="{% url 'documents:open_file' item.pk %}" target="_blank" rel="noopener">Open</a>
+              <a href="{% url 'documents:open_file' item.pk %}?download=1">Download</a>
+              {% if item.removable and files|length > 1 %}
+                <form method="post" action="{% url 'documents:delete_file' item.pk %}" data-confirm="Remove {{ item.name }}? This cannot be undone.">
+                  {% csrf_token %}
+                  <button class="link-button" type="submit">Remove</button>
+                </form>
+              {% endif %}
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    {% if other_documents %}
+      <section class="section">
+        <div class="section-head">
+          <h2>Other documents for {{ document.truck_number }}</h2>
+        </div>
+        <ul class="plain-list">
+          {% for other in other_documents %}
+            <li><a href="{% url 'documents:document' other.pk %}">{{ other.title }}</a> <span class="muted">{{ other.uploaded_at|date:"j M Y" }}</span></li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+  </div>
+
+  <div>
+    <section class="panel">
+      <h2>Add more files</h2>
+      <p class="muted">For pages that were missed, or a clearer photo.</p>
+      <form class="form" method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="action" value="files">
+        {% include "documents/includes/file_picker.html" with field=files_form.files %}
+        <div class="form-actions">
+          <button class="btn btn-main" type="submit">{% icon "add" %} Add files</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2>Details</h2>
+      <form class="form" method="post" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="action" value="details">
+        <div class="form-grid one">
+          {% include "includes/field.html" with field=details_form.truck_number wide=True %}
+          {% include "includes/field.html" with field=details_form.title wide=True %}
+        </div>
+        <datalist id="document-titles">
+          {% for title in titles %}<option value="{{ title }}">{% endfor %}
+        </datalist>
+        <div class="form-actions">
+          <button class="btn btn-plain" type="submit">Save details</button>
+        </div>
+      </form>
+    </section>
+
+    {% if can_remove_document %}
+      <section class="panel">
+        <h2>Remove this document</h2>
+        <p class="muted">Removes every file in it. Only for a document added by mistake.</p>
+        <form method="post" action="{% url 'documents:delete_document' document.pk %}" data-confirm="Remove {{ document.title }} for {{ document.truck_number }} and all its files? This cannot be undone.">
+          {% csrf_token %}
+          <button class="btn btn-danger" type="submit">Remove document</button>
+        </form>
+      </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="{% asset 'js/documents.js' %}"></script>{% endblock %}

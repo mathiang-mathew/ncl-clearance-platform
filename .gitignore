@@ -5,6 +5,7 @@ __pycache__/
 .env
 db.sqlite3
 media/
+private_files/
 staticfiles/
 .DS_Store
 .vscode/

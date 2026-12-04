@@ -1,0 +1,71 @@
+{% extends "layouts/app.html" %}
+{% load icons %}
+
+{% block title %}Documents{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Documents</h1>
+    <p>Scanned or photographed papers, found by truck number. Only your company's managers and field officers can open them.</p>
+  </div>
+  <div class="head-actions">
+    <a class="btn btn-main" href="{% url 'documents:new_document' %}">{% icon "upload_file" %} Upload a document</a>
+  </div>
+</div>
+
+<form class="filter-bar three-filters panel" method="get" role="search">
+  <div class="field">
+    <label for="truck">Truck number starts with</label>
+    <input id="truck" type="text" name="truck" value="{{ filters.truck }}">
+  </div>
+  <div class="field">
+    <label for="month">Month uploaded</label>
+    <input id="month" type="month" name="month" value="{{ filters.month }}">
+  </div>
+  <div class="field">
+    <label for="title">Document type contains</label>
+    <input id="title" type="text" name="title" value="{{ filters.title }}">
+  </div>
+  <div class="filter-actions">
+    <button class="btn btn-main" type="submit">{% icon "search" %} Search</button>
+    <a href="{% url 'documents:documents' %}">Clear</a>
+  </div>
+</form>
+
+<section class="section">
+  {% if page.object_list %}
+    <div class="table-wrap">
+      <table class="stack book-table">
+        <thead>
+          <tr><th>Truck</th><th>Document</th><th>Files</th><th>Uploaded</th></tr>
+        </thead>
+        <tbody>
+          {% for document in page.object_list %}
+            <tr>
+              <td><a class="row-link" href="{% url 'documents:document' document.pk %}"><strong>{{ document.truck_number }}</strong></a></td>
+              <td>{{ document.title }}</td>
+              <td class="number">{{ document.file_count }} file{{ document.file_count|pluralize }}</td>
+              <td>
+                {{ document.uploaded_at|date:"j M Y, H:i" }}
+                <span class="muted">{{ document.uploaded_by.full_name|default:"Someone" }}</span>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if page.has_other_pages %}
+      <nav class="pager" aria-label="Pages">
+        {% if page.has_previous %}<a href="?{{ query }}&page={{ page.previous_page_number }}">Newer</a>{% endif %}
+        <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a href="?{{ query }}&page={{ page.next_page_number }}">Older</a>{% endif %}
+      </nav>
+    {% endif %}
+  {% elif filters.truck or filters.month or filters.title %}
+    <p class="empty">No documents match these filters. <a href="{% url 'documents:documents' %}">Clear them</a> to see everything.</p>
+  {% else %}
+    <p class="empty">No documents yet. Press Upload a document to add the first scan or photo.</p>
+  {% endif %}
+</section>
+{% endblock %}

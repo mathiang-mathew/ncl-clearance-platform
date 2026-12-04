@@ -21,11 +21,10 @@ DEBUG = os.getenv("DEBUG", "False") == "True"
 ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
 
 # Branding. To rebrand the platform:
-#   1. change these three values here (or set them in .env)
+#   1. change these two values here (or set them in .env)
 #   2. replace the five image files in static/img/brand/
 #   3. change the colours in static/css/brand.css
 PLATFORM_NAME = os.getenv("PLATFORM_NAME", "NCL Clearance")      # page titles and emails
-PLATFORM_PLATE = os.getenv("PLATFORM_PLATE", "Clearance")        # the word on the plate under the logo
 PLATFORM_OWNER = os.getenv("PLATFORM_OWNER", "National Carrier Logistics Ltd")
 
 
@@ -43,6 +42,7 @@ INSTALLED_APPS = [
     "team",
     "book",
     "money",
+    "documents",
 ]
 
 MIDDLEWARE = [
@@ -117,6 +117,13 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 # Uploaded files like company logos
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+# Truck documents (scans and photos) are private. They are kept outside the media
+# folder, so the web server never hands them out. They only open through the
+# Documents pages, after checking the person's company and role.
+PRIVATE_FILES_ROOT = Path(os.getenv("PRIVATE_FILES_ROOT", BASE_DIR / "private_files"))
+DOCUMENT_MAX_MB = 20     # biggest file allowed
+DOCUMENT_MAX_FILES = 20  # most files in one upload
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

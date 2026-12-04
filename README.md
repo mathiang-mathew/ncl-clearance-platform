@@ -199,7 +199,7 @@ It follows NimOps, so people moving from NimOps find the same fields.
 The platform's name, logo and colours are kept in three places, so a new brand
 does not mean editing pages one by one:
 
-1. **Name, plate word and owner**: `PLATFORM_NAME`, `PLATFORM_PLATE` and `PLATFORM_OWNER`
+1. **Name and owner**: `PLATFORM_NAME` and `PLATFORM_OWNER`
    in `config/settings.py`, or set them in `.env`.
 2. **Logo and icons**: replace the five files in `static/img/brand/` and keep the same file names:
    - `logo.png`, the full colour logo

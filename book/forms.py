@@ -6,6 +6,17 @@ from money.models import BankAccount
 from .models import CURRENCY_CHOICES, Bond, Charge, Customer, Operation, OperationPayment
 
 
+def tidy_truck_number(number):
+    """
+    "uax123b " and "UAX 123B" should look the same everywhere, so trucks are easy to find.
+    Used by the Business Book, Bonds and Documents.
+    """
+    number = " ".join(number.upper().split())
+    if len(number) < 3 or any(not (letter.isalnum() or letter in " -/") for letter in number):
+        raise forms.ValidationError("Use 3 to 50 letters, numbers, spaces, hyphens or slashes.")
+    return number
+
+
 class CompanyNameForm(forms.ModelForm):
     """Checks that the name is not already used in this company, ignoring capital letters."""
 
@@ -133,11 +144,7 @@ class OperationForm(forms.ModelForm):
         return groups
 
     def clean_truck_number(self):
-        # "uax123b " and "UAX 123B" should look the same in the book
-        number = " ".join(self.cleaned_data["truck_number"].upper().split())
-        if len(number) < 3 or any(not (letter.isalnum() or letter in " -/") for letter in number):
-            raise forms.ValidationError("Use 3 to 50 letters, numbers, spaces, hyphens or slashes.")
-        return number
+        return tidy_truck_number(self.cleaned_data["truck_number"])
 
     def clean_container_number(self):
         return " ".join(self.cleaned_data["container_number"].upper().split())
@@ -247,10 +254,7 @@ class BondForm(forms.ModelForm):
         self.asks_to_confirm = False
 
     def clean_truck_number(self):
-        number = " ".join(self.cleaned_data["truck_number"].upper().split())
-        if len(number) < 3 or any(not (letter.isalnum() or letter in " -/") for letter in number):
-            raise forms.ValidationError("Use 3 to 50 letters, numbers, spaces, hyphens or slashes.")
-        return number
+        return tidy_truck_number(self.cleaned_data["truck_number"])
 
     def clean_container_number(self):
         return " ".join(self.cleaned_data["container_number"].upper().split())

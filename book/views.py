@@ -15,7 +15,7 @@ from decimal import Decimal
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -312,6 +312,15 @@ def operation_page(request, pk):
                     messages.success(request, f"Payment recorded. It is in {place} too.")
                     return redirect("book:operation", pk=operation.pk)
 
+    # Scans and photos for this truck, for the people allowed to see documents
+    documents = None
+    if request.user.role in (User.MANAGER, User.FIELD_OFFICER):
+        documents = (
+            company.documents.filter(truck_number=operation.truck_number)
+            .annotate(file_count=Count("files"))
+            .order_by("-uploaded_at")
+        )
+
     once_ids = set(company.charges.filter(kind=Charge.ONCE).values_list("pk", flat=True))
     charges = list(operation.charges.select_related("created_by"))
     missing = [charge for charge in operations.required_charges(company) if charge.pk not in {row.charge_id for row in charges}]
@@ -328,6 +337,7 @@ def operation_page(request, pk):
         "entry_form": entry_form,
         "payment_form": payment_form,
         "handles_money": handles_money,
+        "documents": documents,
     })
 
 

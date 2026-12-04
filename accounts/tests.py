@@ -314,11 +314,10 @@ class PausedAccessTests(TestCase):
 class BrandingTests(TestCase):
     """A rebrand should only need new settings, images and colours, not template edits."""
 
-    @override_settings(PLATFORM_NAME="Border Desk", PLATFORM_PLATE="Desk", PLATFORM_OWNER="Example Owner Ltd")
-    def test_name_plate_and_owner_come_from_settings(self):
+    @override_settings(PLATFORM_NAME="Border Desk", PLATFORM_OWNER="Example Owner Ltd")
+    def test_name_and_owner_come_from_settings(self):
         response = self.client.get(reverse("accounts:login"))
         self.assertContains(response, "Sign in | Border Desk")
-        self.assertContains(response, '<span class="plate plate-large">Desk</span>')
         self.assertContains(response, "Owned by Example Owner Ltd")
         self.assertNotContains(response, "National Carrier Logistics")
 

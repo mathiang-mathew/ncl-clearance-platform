@@ -1,0 +1,29 @@
+{% load icons %}
+{% comment %}
+  The file box for documents.
+  Without JavaScript it is the browser's own "choose files" box.
+  With JavaScript (static/js/documents.js) it lists the chosen files, can take pictures
+  and scans with a phone's camera, and shows how far a slow upload has got.
+{% endcomment %}
+<div class="field file-picker{% if field.errors %} has-error{% endif %}" data-file-picker data-max-mb="{{ picker.max_mb }}" data-max-files="{{ picker.max_files }}">
+  <span class="field-label" id="files-label">Files</span>
+  <input class="file-input" id="id_files" type="file" name="files" multiple accept="{{ picker.accept }}" aria-labelledby="files-label">
+
+  <div class="file-buttons">
+    <label class="btn btn-plain" for="id_files">{% icon "upload_file" %} Choose files</label>
+    <button class="btn btn-plain" type="button" data-camera="photo" hidden>{% icon "photo_camera" %} Take a picture</button>
+    <button class="btn btn-plain" type="button" data-camera="scan" hidden>{% icon "document_scanner" %} Scan a document</button>
+  </div>
+  <input type="file" accept="image/*" capture="environment" hidden data-camera-input>
+
+  <ul class="file-list" data-file-list hidden></ul>
+
+  <div class="help">PDF, JPG or PNG. Up to {{ picker.max_mb }} MB each and {{ picker.max_files }} files at a time.</div>
+  {% for error in field.errors %}<p class="error-text">{{ error }}</p>{% endfor %}
+
+  <div class="notice error" data-upload-problems hidden role="alert"></div>
+  <div class="upload-progress" data-upload-progress hidden>
+    <progress max="100" value="0"></progress>
+    <span aria-live="polite"></span>
+  </div>
+</div>

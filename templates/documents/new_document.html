@@ -1,0 +1,45 @@
+{% extends "layouts/app.html" %}
+{% load assets %}
+
+{% block title %}Upload a document{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="back-link" href="{% url 'documents:documents' %}">Documents</a>
+    <h1>Upload a document</h1>
+    <p>Add every page of one document together, for example the three pages of an invoice.</p>
+  </div>
+</div>
+
+<div class="columns">
+  <section class="panel">
+    <form class="form" method="post" enctype="multipart/form-data" novalidate>
+      {% csrf_token %}
+      {% include "includes/form_errors.html" %}
+      <div class="form-grid">
+        {% include "includes/field.html" with field=form.truck_number %}
+        {% include "includes/field.html" with field=form.title %}
+      </div>
+      <datalist id="document-titles">
+        {% for title in titles %}<option value="{{ title }}">{% endfor %}
+      </datalist>
+      {% include "documents/includes/file_picker.html" with field=form.files %}
+      <div class="form-actions">
+        <button class="btn btn-main" type="submit">Upload</button>
+        <a class="btn btn-plain" href="{% url 'documents:documents' %}">Cancel</a>
+      </div>
+    </form>
+  </section>
+
+  <div>
+    <section class="panel paper">
+      <h2>On a phone</h2>
+      <p class="muted">Take a picture keeps the colours. Scan a document turns the page black and white and brightens it, so text is easier to read.</p>
+      <p class="muted">Photos are made smaller before they are sent, so they upload quickly on mobile data and stay sharp enough to read.</p>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="{% asset 'js/documents.js' %}"></script>{% endblock %}

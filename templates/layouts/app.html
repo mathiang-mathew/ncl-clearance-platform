@@ -52,6 +52,11 @@
           <a href="{% url 'book:bonds' %}" {% if here == 'book:bonds' or here == 'book:new_bond' or here == 'book:edit_bond' %}class="here" aria-current="page"{% endif %}>
             {% icon "assignment" %} <span class="nav-text">Bonds</span>
           </a>
+          {% if request.user.is_manager or request.user.role == "field_officer" %}
+            <a href="{% url 'documents:documents' %}" {% if request.resolver_match.app_name == 'documents' %}class="here" aria-current="page"{% endif %}>
+              {% icon "folder_open" %} <span class="nav-text">Documents</span>
+            </a>
+          {% endif %}
           <a href="{% url 'book:customers' %}" {% if here == 'book:customers' or here == 'book:edit_customer' %}class="here" aria-current="page"{% endif %}>
             {% icon "contacts" %} <span class="nav-text">Customers</span>
           </a>

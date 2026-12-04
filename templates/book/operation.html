@@ -145,6 +145,27 @@
       {% endif %}
     </section>
 
+    {% if documents is not None %}
+      <section class="section">
+        <div class="section-head">
+          <h2>Documents for {{ operation.truck_number }}</h2>
+          <a href="{% url 'documents:new_document' %}?truck={{ operation.truck_number|urlencode }}">Upload a document</a>
+        </div>
+        {% if documents %}
+          <ul class="plain-list">
+            {% for document in documents %}
+              <li>
+                <a href="{% url 'documents:document' document.pk %}">{{ document.title }}</a>
+                <span class="muted">{{ document.file_count }} file{{ document.file_count|pluralize }}, {{ document.uploaded_at|date:"j M Y" }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="empty">No scans or photos for this truck yet.</p>
+        {% endif %}
+      </section>
+    {% endif %}
+
     {% if spending %}
       <section class="section">
         <div class="section-head">

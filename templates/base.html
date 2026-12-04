@@ -15,6 +15,9 @@
   <link rel="stylesheet" href="{% asset 'css/brand.css' %}">
   <link rel="stylesheet" href="{% asset 'css/app.css' %}">
   <script>
+    // Lets the CSS know JavaScript is working, for parts that only work with it
+    document.documentElement.classList.add("js");
+
     // Show the menu the way it was left last time, straight away, so the page does not jump:
     // small or full, and which groups (Business, Money...) were folded away
     try {
@@ -30,5 +33,6 @@
 <body>
   {% block body %}{% endblock %}
   <script src="{% asset 'js/app.js' %}"></script>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

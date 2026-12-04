@@ -2,8 +2,7 @@
   Platform styles
 
   Brand colours (--brand, --deep, --accent, --soft) live in brand.css.
-  The one bold thing on screen is the number plate shape, in the accent colour.
-  Truck numbers are how clearing agents find every job, so plates stand out.
+  The accent colour is kept for the few things that should stand out.
   Everything else stays calm: white work area, dark menu, plain text.
 */
 
@@ -55,7 +54,6 @@
 
   --heading: "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
   --body: "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --plate-font: "Poppins", system-ui, sans-serif;
 
   --radius: 8px;
 }
@@ -113,6 +111,11 @@ img {
   color: var(--muted);
 }
 
+/* Anything marked hidden stays hidden, even if a rule below gives it a display */
+[hidden] {
+  display: none !important;
+}
+
 /* Text for screen readers only */
 .visually-hidden {
   position: absolute;
@@ -142,36 +145,8 @@ img {
 }
 
 
-/* ---------- The number plate ---------- */
+/* ---------- Platform logo ---------- */
 
-.plate {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 10px;
-  background: var(--accent);
-  color: var(--deep);
-  border: 2px solid var(--deep);
-  border-radius: 5px;
-  box-shadow: 0 0 0 2px var(--accent);
-  font: 600 15px/1 var(--plate-font);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  text-decoration: none;
-}
-
-.plate-large {
-  padding: 6px 16px;
-  border-width: 3px;
-  border-radius: 7px;
-  box-shadow: 0 0 0 3px var(--accent);
-  font-size: 24px;
-}
-
-
-/* ---------- Platform logo with the plate ---------- */
-
-/* On computers the logo sits above the plate. On phones they sit side by side. */
 .brand {
   display: flex;
   flex-direction: column;
@@ -183,11 +158,6 @@ img {
 .brand img {
   height: 92px;
   width: auto;
-}
-
-.brand .plate {
-  font-size: 15px;
-  padding: 3px 8px;
 }
 
 .entry-brand {
@@ -1449,6 +1419,195 @@ td .muted {
 }
 
 
+/* ---------- Documents ---------- */
+
+.form-grid.one {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.file-picker {
+  gap: 10px;
+}
+
+.field-label {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+/* With JavaScript, our buttons replace the browser's plain file box */
+.js .file-picker .file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.file-buttons {
+  display: none;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.js .file-buttons {
+  display: flex;
+}
+
+.file-picker .file-buttons .btn {
+  font-weight: 500;
+  font-size: 15px;
+}
+
+/* Keyboard users see where they are on the hidden file box */
+.file-picker .file-input:focus-visible + .file-buttons label {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.file-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+}
+
+.file-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--rule);
+  font-size: 15px;
+}
+
+.file-list li:first-child {
+  border-top: 0;
+}
+
+.file-list .file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-list .file-total {
+  background: var(--tint);
+  color: var(--muted);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.file-list .file-total.too-much {
+  background: var(--stamp-soft);
+  color: var(--stamp);
+}
+
+.upload-progress {
+  display: grid;
+  gap: 6px;
+  font-size: 15px;
+}
+
+.upload-progress progress {
+  width: 100%;
+  height: 10px;
+  accent-color: var(--brand);
+}
+
+.doc-files {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.doc-file {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--white);
+  overflow: hidden;
+}
+
+/* The whole page of a scan shows, on a light background, rather than a cropped part */
+.doc-preview {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  background: var(--tint);
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.doc-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.doc-pdf {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.doc-pdf .icon {
+  width: 40px;
+  height: 40px;
+  color: var(--stamp);
+}
+
+.doc-file-text {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px 0;
+  font-size: 15px;
+}
+
+.doc-file-text strong {
+  overflow-wrap: anywhere;
+}
+
+.doc-file-text .muted {
+  font-size: 14px;
+}
+
+.doc-file-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 10px 14px 14px;
+  font-size: 15px;
+}
+
+/* On phones the three file buttons fill the width, easy to tap with a thumb */
+@media (max-width: 600px) {
+  .js .file-buttons {
+    display: grid;
+  }
+}
+
+.plain-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plain-list li {
+  padding: 10px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.plain-list li:first-child {
+  border-top: 0;
+}
+
+
 /* ---------- Tablets and phones ---------- */
 
 @media (max-width: 960px) {
@@ -1473,10 +1632,6 @@ td .muted {
 
   .entry-brand img {
     width: 150px;
-  }
-
-  .entry-side .plate-large {
-    font-size: 22px;
   }
 
   .entry-side .about {
@@ -1811,9 +1966,9 @@ td .muted {
   font-weight: 400;
 }
 
-/* Bonds filters: truck, month, status */
+/* Filter bars with three boxes, like Bonds and Documents */
 @media (min-width: 961px) {
-  .bond-filters {
+  .three-filters {
     grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
   }
 }
