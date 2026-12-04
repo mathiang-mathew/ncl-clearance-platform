@@ -2194,10 +2194,12 @@ td .muted {
   height: 18px;
 }
 
-/* On phones the reference column takes less room */
+/* On phones the reference column is a little narrower */
 @media (max-width: 600px) {
   .grid-table .grid-ref {
-    width: 120px;
+    width: 148px;
+    padding: 0 10px;
+    font-size: 13px;
   }
 }
 
@@ -2213,6 +2215,14 @@ td .muted {
   margin-top: 12px;
   padding: 12px 0;
   background: var(--canvas);
+}
+
+
+/* On phones the save bar scrolls with the page, instead of covering the grid */
+@media (max-width: 600px) {
+  .grid-bar {
+    position: static;
+  }
 }
 
 
@@ -2473,6 +2483,7 @@ td .muted {
   .statement {
     padding: 22px 16px;
   }
+
 }
 
 /* Phones: a smaller logo and no tagline, so the form is on screen straight away */
@@ -2761,6 +2772,22 @@ td .muted {
 .statement-note {
   margin-top: 18px;
   font-size: 13px;
+}
+
+/* The letterhead and the two owed boxes stack on a phone */
+@media (max-width: 600px) {
+  .letterhead {
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .letterhead-for {
+    text-align: left;
+  }
+
+  .statement-totals {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* ---------- Printing ----------

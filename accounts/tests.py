@@ -117,6 +117,25 @@ class SignInTests(TestCase):
         response = self.client.post(reverse("accounts:login"), {"username": "ADUT@example.com", "password": PASSWORD})
         self.assertRedirects(response, reverse("workspace:home"))
 
+    def test_too_many_wrong_passwords_lock_the_email_for_a_while(self):
+        from django.core.cache import cache
+
+        cache.clear()
+        make_user(make_company(), email="adut@example.com")
+        url = reverse("accounts:login")
+        for _ in range(5):
+            self.client.post(url, {"username": "adut@example.com", "password": "wrong-password"})
+
+        # Even the right password waits now
+        response = self.client.post(url, {"username": "adut@example.com", "password": PASSWORD})
+        self.assertContains(response, "Too many wrong passwords for this email.")
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+        # Once the lock ends, the right password works and the count starts again
+        cache.clear()
+        response = self.client.post(url, {"username": "adut@example.com", "password": PASSWORD})
+        self.assertRedirects(response, reverse("workspace:home"))
+
     def test_suspended_company_cannot_open_the_workspace(self):
         company = make_company()
         manager = make_user(company)

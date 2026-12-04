@@ -6,6 +6,7 @@ __pycache__/
 db.sqlite3
 media/
 private_files/
+cache/
 staticfiles/
 .DS_Store
 .vscode/

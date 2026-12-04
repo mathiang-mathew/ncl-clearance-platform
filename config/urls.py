@@ -8,7 +8,7 @@ admin.site.site_title = settings.PLATFORM_NAME
 admin.site.index_title = "Companies, people, invitations and fees"
 
 urlpatterns = [
-    path("admin/", admin.site.urls),
+    path(settings.ADMIN_PATH, admin.site.urls),
     path("", include("accounts.urls")),
     path("", include("workspace.urls")),
     path("", include("billing.urls")),

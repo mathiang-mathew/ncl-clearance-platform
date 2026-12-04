@@ -1,6 +1,8 @@
 from django import forms
+from django.conf import settings
 from django.contrib.auth import password_validation
 from django.contrib.auth.forms import AuthenticationForm
+from django.core.cache import cache
 from django.core.files.images import get_image_dimensions
 
 from .models import Company, Invitation, User
@@ -17,6 +19,26 @@ class SignInForm(AuthenticationForm):
         "invalid_login": "That email and password do not match an account. Check them and try again.",
         "inactive": "This account has been switched off by your manager.",
     }
+
+    def clean(self):
+        """
+        After too many wrong passwords in a row, the email is locked for a few minutes,
+        so nobody can guess a password by trying thousands of them.
+        """
+        email = (self.cleaned_data.get("username") or "").strip().lower()
+        key = f"sign-in-tries:{email}"
+        if cache.get(key, 0) >= settings.SIGN_IN_TRIES:
+            raise forms.ValidationError(
+                f"Too many wrong passwords for this email. Wait {settings.SIGN_IN_LOCK_MINUTES} minutes and try again, "
+                "or press Forgot your password."
+            )
+        try:
+            cleaned = super().clean()
+        except forms.ValidationError:
+            cache.set(key, cache.get(key, 0) + 1, settings.SIGN_IN_LOCK_MINUTES * 60)
+            raise
+        cache.delete(key)
+        return cleaned
 
 
 class PasswordFields(forms.Form):

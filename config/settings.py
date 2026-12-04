@@ -6,9 +6,11 @@ Anything that changes between my laptop and the live server
 """
 
 import os
+import sys
 from pathlib import Path
 
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -16,9 +18,13 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Read the values in .env into the app
 load_dotenv(BASE_DIR / ".env")
 
-SECRET_KEY = os.getenv("SECRET_KEY", "only-for-local-development")
+SECRET_KEY = os.getenv("SECRET_KEY") or "only-for-local-development"
 DEBUG = os.getenv("DEBUG", "False") == "True"
 ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+
+# The live site must never run with the practice key above: anyone could forge sign ins with it
+if not DEBUG and SECRET_KEY == "only-for-local-development":
+    raise ImproperlyConfigured("Set a long random SECRET_KEY in .env before running the live site.")
 
 # Branding. To rebrand the platform:
 #   1. change these two values here (or set them in .env)
@@ -163,8 +169,58 @@ FEE_GRACE_DAYS = 7  # days a late agency keeps access before the admin should pa
 FEE_PAYMENT_DETAILS = os.getenv("FEE_PAYMENT_DETAILS", "")
 
 
+# The admin's address. Moving it away from the usual /admin/ means fewer robots knock on it.
+ADMIN_PATH = os.getenv("ADMIN_PATH", "admin/")
+
+# Wrong passwords: after this many in a row, that email is locked for a while (see SignInForm)
+SIGN_IN_TRIES = 5
+SIGN_IN_LOCK_MINUTES = 15
+
+# Kept in files, so every Gunicorn worker on the server sees the same counts
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
+        "LOCATION": BASE_DIR / "cache",
+    }
+}
+
+# Tests keep these counts in memory, so one test run never affects the next
+if "test" in sys.argv:
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+
+# Errors on the live site are written to the server's log (journalctl), and emailed
+# to ERROR_EMAIL if it is set
+if os.getenv("ERROR_EMAIL"):
+    ADMINS = [("Platform team", os.getenv("ERROR_EMAIL"))]
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {
+        "console": {"class": "logging.StreamHandler"},
+        "mail_admins": {"class": "django.utils.log.AdminEmailHandler", "level": "ERROR"},
+    },
+    "loggers": {
+        "django": {"handlers": ["console", "mail_admins"], "level": "WARNING"},
+    },
+}
+
+
 # Extra protection when the site runs on HTTPS
 if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    CSRF_TRUSTED_ORIGINS = [f"https://{host}" for host in ALLOWED_HOSTS if host not in ("localhost", "127.0.0.1")]
+
+    # Send every visitor to the https:// address. Set USE_HTTPS=False in .env only for the
+    # first minutes on a new server, before its certificate is installed.
+    if os.getenv("USE_HTTPS", "True") == "True":
+        SECURE_SSL_REDIRECT = True
+        # Browsers remember to use https for this long (in seconds). Start with one day,
+        # then raise it to a year (31536000) once everything works on https.
+        SECURE_HSTS_SECONDS = int(os.getenv("HSTS_SECONDS", "86400"))
+
+# Left off on purpose: forcing https on every subdomain, and the browsers' preload list,
+# are hard to undo. Turn them on only once the domain and all its subdomains are settled.
+SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W021"]

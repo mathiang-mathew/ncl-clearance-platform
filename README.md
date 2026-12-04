@@ -115,7 +115,7 @@ python manage.py test
 
 The tests cover signing up, approval, invitations, roles, pausing and restoring access,
 the monthly fee (paid until dates, receipts, reminders), announcements, leave and debt
-requests, customers and charges, the Business Book (references, needed charges, dated
+requests, sign in limits (five wrong passwords lock an email for 15 minutes), customers and charges, the Business Book (references, needed charges, dated
 entries, payments, statements, edit as grid), the Bonds Registry, truck documents (file
 checks, privacy, removing files), the cash book, daily closing, bank
 accounts and the field ledger, and checks that one company can never reach another
@@ -245,6 +245,10 @@ When we deploy, the server needs:
 
 - PostgreSQL, with `DATABASE_URL` in `.env` pointing to it
 - `DEBUG=False`, a long random `SECRET_KEY`, and the real domain in `ALLOWED_HOSTS`
+  (the site refuses to start without a real `SECRET_KEY`)
+- A less obvious `ADMIN_PATH`, and `ERROR_EMAIL` so errors reach the platform team
+- An HTTPS certificate (Let's Encrypt). The site sends everyone to https and tells browsers to
+  keep using it (`HSTS_SECONDS`)
 - Email settings (`EMAIL_HOST` and the rest), so invitations and password links are really sent
 - Gunicorn to run Django, with Nginx in front serving `/static/` and `/media/`
   (never `private_files/`, which only Django may read)
