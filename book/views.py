@@ -10,6 +10,7 @@ Everyone in the company can see both lists.
 
 import csv
 from datetime import date
+from decimal import Decimal
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
@@ -448,3 +449,28 @@ def delete_bond(request, pk):
     bond.delete()
     messages.success(request, f"The bond for {bond.truck_number} was removed.")
     return redirect("book:bonds")
+
+
+# ---------- Consignee statement ----------
+
+@company_required
+def customer_statement(request, pk):
+    """Every operation for one consignee, with charges, payments and what they still owe. Made for printing."""
+    company = request.user.company
+    customer = get_object_or_404(Customer, pk=pk, company=company)
+    rows = list(operations.with_totals(customer.operations.order_by("day", "number")))
+
+    totals = {}
+    for currency in ("SSP", "USD"):
+        key = currency.lower()
+        charged = sum((getattr(row, f"charged_{key}") for row in rows), Decimal("0"))
+        paid = sum((getattr(row, f"paid_{key}") for row in rows), Decimal("0"))
+        totals[currency] = {"charged": charged, "paid": paid, "owed": charged - paid}
+
+    return render(request, "book/statement.html", {
+        "company": company,
+        "customer": customer,
+        "rows": rows,
+        "totals": totals,
+        "today": timezone.localdate(),
+    })

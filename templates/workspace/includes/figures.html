@@ -1,0 +1,32 @@
+{% comment %}
+  The figures at the top of the workspace, like NimOps: cash in the office box,
+  what consignees owe, and how many operations are in each status.
+  Cash and money owed are only for managers and finance officers.
+{% endcomment %}
+<section class="section">
+  <div class="section-head">
+    <h2>Cash and operations</h2>
+    <p>SSP and USD are never combined.</p>
+  </div>
+
+  {% if cash_now %}
+    <div class="money-cards">
+      {% for currency, amount in cash_now.items %}
+        <a class="money-card card-link" href="{% url 'money:cash_book' %}">
+          <p class="money-card-label">Cash in the office box, {{ currency }}</p>
+          <p class="money-card-total">{{ amount|floatformat:"2g" }}</p>
+          <p class="muted">Owed by consignees: {% for owed_currency, owed_amount in owed.items %}{% if owed_currency == currency %}{{ owed_amount|floatformat:"2g" }}{% endif %}{% endfor %}</p>
+        </a>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="money-cards three{% if cash_now %} space-top{% endif %}">
+    {% for value, label, count in operation_counts %}
+      <a class="money-card card-link" href="{% url 'book:business_book' %}?status={{ value }}">
+        <p class="money-card-label">Operations: {{ label|lower }}</p>
+        <p class="money-card-total">{{ count }}</p>
+      </a>
+    {% endfor %}
+  </div>
+</section>

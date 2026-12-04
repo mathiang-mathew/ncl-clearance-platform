@@ -1,0 +1,85 @@
+{% extends "layouts/app.html" %}
+{% load icons %}
+
+{% block title %}Statement for {{ customer.name }}{% endblock %}
+
+{% block content %}
+<div class="page-head no-print">
+  <div>
+    <a class="back-link" href="{% url 'book:edit_customer' customer.pk %}">{{ customer.name }}</a>
+    <h1>Statement</h1>
+    <p>Print it, or save it as a PDF from the print window, to send to {{ customer.name }}.</p>
+  </div>
+  <div class="head-actions">
+    <button class="btn btn-main" type="button" data-print>{% icon "print" %} Print or save as PDF</button>
+  </div>
+</div>
+
+<article class="statement">
+  <header class="letterhead">
+    <div>
+      {% if company.logo %}<img class="letterhead-logo" src="{{ company.logo.url }}" alt="{{ company.name }}">{% endif %}
+      <h2>{{ company.name }}</h2>
+      <p class="muted">
+        {{ company.address }}{% if company.phone %}<br>Phone {{ company.phone }}{% endif %}{% if company.email %}<br>{{ company.email }}{% endif %}{% if company.registration_number %}<br>Registration no. {{ company.registration_number }}{% endif %}
+      </p>
+    </div>
+    <div class="letterhead-for">
+      <p class="muted">Statement for</p>
+      <h3>{{ customer.name }}</h3>
+      <p class="muted">{% if customer.phone %}{{ customer.phone }}<br>{% endif %}{{ customer.town }}</p>
+      <p class="muted">As of {{ today|date:"j F Y" }}</p>
+    </div>
+  </header>
+
+  <div class="statement-totals">
+    {% for currency, total in totals.items %}
+      <div>
+        <p class="muted">{{ currency }} still owed</p>
+        <p class="statement-owed{% if total.owed > 0 %} short{% endif %}">{{ total.owed|floatformat:"2g" }} {{ currency }}</p>
+        <p class="muted">Charges {{ total.charged|floatformat:"2g" }}, paid {{ total.paid|floatformat:"2g" }}</p>
+      </div>
+    {% endfor %}
+  </div>
+
+  {% if rows %}
+    <div class="table-wrap">
+      <table class="statement-table">
+        <thead>
+          <tr>
+            <th>Reference</th><th>Date</th><th>Truck and goods</th>
+            <th class="number">SSP charges</th><th class="number">SSP paid</th>
+            <th class="number">USD charges</th><th class="number">USD paid</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <td>{{ row.reference }}</td>
+              <td class="number">{{ row.day|date:"j M Y" }}</td>
+              <td>{{ row.truck_number }}{% if row.goods %}, {{ row.goods }}{% endif %}</td>
+              <td class="number">{{ row.charged_ssp|floatformat:"2g" }}</td>
+              <td class="number">{{ row.paid_ssp|floatformat:"2g" }}</td>
+              <td class="number">{{ row.charged_usd|floatformat:"2g" }}</td>
+              <td class="number">{{ row.paid_usd|floatformat:"2g" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th colspan="3">Total</th>
+            <td class="number">{{ totals.SSP.charged|floatformat:"2g" }}</td>
+            <td class="number">{{ totals.SSP.paid|floatformat:"2g" }}</td>
+            <td class="number">{{ totals.USD.charged|floatformat:"2g" }}</td>
+            <td class="number">{{ totals.USD.paid|floatformat:"2g" }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty">No operations for {{ customer.name }} yet.</p>
+  {% endif %}
+
+  <p class="statement-note muted">SSP and USD are shown separately and never converted. Questions about this statement: {{ company.phone|default:company.name }}.</p>
+</article>
+{% endblock %}

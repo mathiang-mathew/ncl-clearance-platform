@@ -319,3 +319,42 @@ class BondTests(BookTestCase):
         self.client.force_login(self.manager)
         self.client.post(reverse("book:delete_bond", args=[bond.pk]))
         self.assertFalse(Bond.objects.exists())
+
+
+class StatementAndDashboardTests(BookTestCase):
+    def setUp(self):
+        super().setUp()
+        from . import operations
+
+        self.today = timezone.localdate()
+        self.kenyi = Customer.objects.create(company=self.company, name="Kenyi Traders")
+        tariff = Charge.objects.create(company=self.company, name="Tariff", currency="SSP", required=True)
+        for truck, amount in [("UAX 123B", "120000"), ("UBF 902K", "80000")]:
+            operation = operations.create(
+                Operation(day=self.today, truck_number=truck, customer=self.kenyi), self.company, self.officer
+            )
+            operations.save_once_charges(operation, {tariff: Decimal(amount)}, self.officer)
+        payment = OperationPayment(operation=operation, paid_on=self.today, amount=Decimal("50000"), currency="SSP", method="cash")
+        operations.record_payment(payment, self.finance)
+
+    def test_statement_adds_up_every_operation(self):
+        self.client.force_login(self.finance)
+        page = self.client.get(reverse("book:customer_statement", args=[self.kenyi.pk]))
+        self.assertContains(page, "UAX 123B")
+        self.assertContains(page, "UBF 902K")
+        self.assertEqual(page.context["totals"]["SSP"]["owed"], Decimal("150000"))
+
+        self.client.force_login(self.other_manager)
+        self.assertEqual(self.client.get(reverse("book:customer_statement", args=[self.kenyi.pk])).status_code, 404)
+
+    def test_workspace_shows_cash_only_to_people_who_handle_money(self):
+        self.client.force_login(self.finance)
+        page = self.client.get(reverse("workspace:home"))
+        self.assertContains(page, "Cash in the office box, SSP")
+        self.assertEqual(page.context["cash_now"]["SSP"], Decimal("50000"))
+        self.assertIn(("in_progress", "In progress", 2), page.context["operation_counts"])
+
+        self.client.force_login(self.officer)
+        page = self.client.get(reverse("workspace:home"))
+        self.assertNotContains(page, "Cash in the office box")
+        self.assertContains(page, "Operations: in progress")

@@ -44,6 +44,8 @@
     </div>
   {% endif %}
 
+  {% include "workspace/includes/figures.html" %}
+
   <div class="columns section">
     <section class="section">
       <div class="section-head">
@@ -84,6 +86,8 @@
     </section>
   </div>
 {% else %}
+  {% include "workspace/includes/figures.html" %}
+
   <section class="section">
     <div class="section-head">
       <h2>Your team at {{ company.name }}</h2>

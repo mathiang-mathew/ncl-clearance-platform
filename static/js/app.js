@@ -128,6 +128,13 @@ document.querySelectorAll("[data-charge-group]").forEach(function (group) {
   update();
 });
 
+// Print buttons, like the one on a consignee's statement
+document.querySelectorAll("[data-print]").forEach(function (button) {
+  button.addEventListener("click", function () {
+    window.print();
+  });
+});
+
 // Copy buttons: <button data-copy="#some-input">Copy</button>
 document.querySelectorAll("[data-copy]").forEach(function (button) {
   button.addEventListener("click", async function () {

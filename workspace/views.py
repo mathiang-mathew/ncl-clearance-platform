@@ -1,8 +1,13 @@
 from django.shortcuts import render
+from django.utils import timezone
 
 from accounts.decorators import company_required
 from accounts.models import User
 from billing.fees import fee_status
+from book import operations as book
+from book.models import Operation
+from money import cash
+from money.models import CURRENCIES
 from team.models import DebtRequest, LeaveRequest
 
 
@@ -19,7 +24,17 @@ def home(request):
         "company": company,
         "team": team,
         "announcements": company.announcements.select_related("posted_by")[:2],
+        # For example ("in_progress", "In progress", 4)
+        "operation_counts": [
+            (value, label, company.operations.filter(status=value).count()) for value, label in Operation.STATUS_CHOICES
+        ],
     }
+
+    # Money figures are only for the people who handle money
+    if request.user.role in (User.MANAGER, User.FINANCE_OFFICER):
+        today = timezone.localdate()
+        context["cash_now"] = {currency: cash.balance(company, currency, today) for currency in CURRENCIES}
+        context["owed"] = book.owed_by_customers(company)
 
     if request.user.is_manager:
         open_invites = [invite for invite in company.invitations.filter(accepted_at=None, cancelled_at=None) if invite.is_open]
@@ -41,8 +56,8 @@ def home(request):
                 "url_name": "accounts:company",
             },
             {
-                "title": "Write down your charges",
-                "detail": "List each fee you collect for a truck, in SSP or USD.",
+                "title": "Set up your charges",
+                "detail": "Start from the standard Nimule charges, or list your own, in SSP or USD.",
                 "done": company.charges.exists(),
                 "url_name": "book:charges",
             },

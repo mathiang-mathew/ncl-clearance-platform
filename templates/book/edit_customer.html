@@ -10,7 +10,10 @@
     <h1>{{ customer.name }}</h1>
     <p>Added {{ customer.created_at|date:"j F Y" }}{% if customer.created_by %} by {{ customer.created_by.full_name }}{% endif %}.</p>
   </div>
-  {% if not customer.is_active %}<span class="tag red">Switched off</span>{% endif %}
+  <div class="head-actions">
+    {% if not customer.is_active %}<span class="tag red">Switched off</span>{% endif %}
+    <a class="btn btn-plain" href="{% url 'book:customer_statement' customer.pk %}">{% icon "receipt_long" %} Statement</a>
+  </div>
 </div>
 
 <div class="columns">

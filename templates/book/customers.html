@@ -33,6 +33,7 @@
                 <td>{{ customer.town }}</td>
                 <td>
                   <div class="row-actions">
+                    <a class="btn btn-plain btn-small" href="{% url 'book:customer_statement' customer.pk %}">Statement</a>
                     <a class="btn btn-plain btn-small" href="{% url 'book:edit_customer' customer.pk %}">{% icon "edit" %} Edit</a>
                   </div>
                 </td>
