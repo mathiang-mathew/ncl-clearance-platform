@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load assets %}
 
 {% comment %}
   Layout for pages before the workspace: sign in, register, invitations, passwords.
@@ -10,7 +10,7 @@
 {% block body %}
 <div class="entry">
   <header class="entry-brand">
-    <img src="{% static 'img/brand/logo-white.png' %}" alt="{{ platform_name }}" width="320" height="240">
+    <img src="{% asset 'img/brand/logo-white.png' %}" alt="{{ platform_name }}" width="320" height="240">
     <p class="about">Truck records, border charges, documents and cash for clearing agencies at Nimule, kept in one place.</p>
   </header>
 

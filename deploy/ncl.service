@@ -1,0 +1,22 @@
+# Runs the app with Gunicorn, and starts it again after a crash or a reboot.
+# Installed as /etc/systemd/system/ncl.service (see the server setup guide).
+#
+#   sudo systemctl restart ncl     restart the app
+#   sudo systemctl status ncl      is it running?
+#   sudo journalctl -u ncl -n 50   the last 50 lines it wrote, errors included
+
+[Unit]
+Description=NCL Clearance
+After=network.target postgresql.service
+
+[Service]
+User=ncl
+Group=ncl
+WorkingDirectory=/srv/ncl/app
+# 3 workers suit a server with 1 CPU. The 2 minute timeout leaves time for big uploads.
+ExecStart=/srv/ncl/venv/bin/gunicorn config.wsgi --bind 127.0.0.1:8000 --workers 3 --timeout 120
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

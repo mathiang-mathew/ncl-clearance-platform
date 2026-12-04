@@ -239,23 +239,32 @@ does not mean editing pages one by one:
 
 Each company's own logo (uploaded on its Company page) is separate from the platform logo.
 
-## Putting it on a server (later)
+## The live server
 
-When we deploy, the server needs:
+The live site runs on a Hostinger VPS (Ubuntu 26.04). The step by step setup is in the doc
+[NCL Clearance: server setup guide](https://claude.ai/artifact/YFBnZekzh5TvaCFvKiWRYj).
+The files it uses are in `deploy/`:
 
-- PostgreSQL, with `DATABASE_URL` in `.env` pointing to it
-- `DEBUG=False`, a long random `SECRET_KEY`, and the real domain in `ALLOWED_HOSTS`
-  (the site refuses to start without a real `SECRET_KEY`)
-- A less obvious `ADMIN_PATH`, and `ERROR_EMAIL` so errors reach the platform team
-- An HTTPS certificate (Let's Encrypt). The site sends everyone to https and tells browsers to
-  keep using it (`HSTS_SECONDS`)
-- Email settings (`EMAIL_HOST` and the rest), so invitations and password links are really sent
-- Gunicorn to run Django, with Nginx in front serving `/static/` and `/media/`
-  (never `private_files/`, which only Django may read)
-- Nginx's `client_max_body_size` raised to about 400M, for uploads of 20 files of 20 MB
-- Daily backups of the database and of the `private_files/` folder
-- `python manage.py collectstatic` after every update
-- A daily job (cron) that runs `python manage.py send_fee_reminders` every morning
+| File | What it does |
+| --- | --- |
+| `ncl.service` | Runs the app with Gunicorn and starts it again after a crash or a reboot |
+| `nginx.conf` | Nginx hands out the CSS, JavaScript and logos, and passes the rest to Gunicorn. It never serves `private_files/`, and it allows uploads of up to 400 MB |
+| `backup.sh` | Backs up the database, the truck documents and the logos every night, and keeps the newest 14 nights |
+| `cron` | The night jobs: the backup at 01:30, fee reminders at 07:00, and removing old sign ins on Sundays |
+| `update.sh` | Brings the live site up to date: backup, new code, packages, database tables, static files, restart |
+
+Where things live on the server:
+
+```
+/srv/ncl/app             the code from GitHub, with the .env settings file
+/srv/ncl/venv            the Python packages
+/srv/ncl/private_files   truck documents (only the app can open them)
+/srv/ncl/media           company logos
+/srv/ncl/backups         one folder per night, the newest 14
+/srv/ncl/logs            what the night jobs wrote
+```
+
+To put new code live, push it to GitHub, then on the server run `bash /srv/ncl/app/deploy/update.sh`.
 
 ## Credits
 

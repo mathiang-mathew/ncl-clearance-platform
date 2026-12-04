@@ -122,9 +122,10 @@ STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
-# Uploaded files like company logos
+# Uploaded files like company logos. On the server they live outside the code
+# folder (/srv/ncl/media), so a fresh copy of the code never touches them.
 MEDIA_URL = "media/"
-MEDIA_ROOT = BASE_DIR / "media"
+MEDIA_ROOT = Path(os.getenv("MEDIA_ROOT") or BASE_DIR / "media")
 
 # Truck documents (scans and photos) are private. They are kept outside the media
 # folder, so the web server never hands them out. They only open through the
@@ -206,16 +207,17 @@ LOGGING = {
 }
 
 
-# Extra protection when the site runs on HTTPS
+# Extra protection on the live site
 if not DEBUG:
-    SESSION_COOKIE_SECURE = True
-    CSRF_COOKIE_SECURE = True
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     CSRF_TRUSTED_ORIGINS = [f"https://{host}" for host in ALLOWED_HOSTS if host not in ("localhost", "127.0.0.1")]
 
-    # Send every visitor to the https:// address. Set USE_HTTPS=False in .env only for the
-    # first minutes on a new server, before its certificate is installed.
+    # Use https everywhere: sign in cookies only travel over https, and every visitor is
+    # sent to the https:// address. Set USE_HTTPS=False in .env only while a new server
+    # has no domain and certificate yet. Sign ins then work on plain http, for testing only.
     if os.getenv("USE_HTTPS", "True") == "True":
+        SESSION_COOKIE_SECURE = True
+        CSRF_COOKIE_SECURE = True
         SECURE_SSL_REDIRECT = True
         # Browsers remember to use https for this long (in seconds). Start with one day,
         # then raise it to a year (31536000) once everything works on https.
