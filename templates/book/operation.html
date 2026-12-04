@@ -30,11 +30,11 @@
   {% for row in money %}
     <div class="money-card">
       <p class="money-card-label">{% if row.owed > 0 %}{{ row.currency }} still owed{% elif row.owed < 0 %}{{ row.currency }} paid too much{% else %}{{ row.currency }} owed{% endif %}</p>
-      <p class="money-card-total{% if row.owed > 0 %} short{% endif %}">{{ row.plain|floatformat:"2g" }}</p>
+      <p class="money-card-total{% if row.owed > 0 %} short{% endif %}">{{ row.plain|money }}</p>
       <dl>
-        <div><dt>Charges</dt><dd>{{ row.charged|floatformat:"2g" }}</dd></div>
-        <div><dt>Paid</dt><dd>{{ row.paid|floatformat:"2g" }}</dd></div>
-        <div><dt>Spent at the border</dt><dd>{{ row.spent|floatformat:"2g" }}</dd></div>
+        <div><dt>Charges</dt><dd>{{ row.charged|money }}</dd></div>
+        <div><dt>Paid</dt><dd>{{ row.paid|money }}</dd></div>
+        <div><dt>Spent at the border</dt><dd>{{ row.spent|money }}</dd></div>
       </dl>
     </div>
   {% endfor %}
@@ -66,7 +66,7 @@
               {% for row in once_charges %}
                 <tr>
                   <td>{{ row.name }}</td>
-                  <td class="number">{{ row.amount|floatformat:"2g" }} {{ row.currency }}</td>
+                  <td class="number">{{ row.amount|money }} {{ row.currency }}</td>
                 </tr>
               {% endfor %}
             </tbody>
@@ -91,7 +91,7 @@
                 <tr>
                   <td><strong>{{ row.name }}</strong>{% if row.remarks %}<span class="muted">{{ row.remarks }}</span>{% endif %}</td>
                   <td class="number">{{ row.day|date:"j M Y" }}</td>
-                  <td class="number">{{ row.amount|floatformat:"2g" }} {{ row.currency }}</td>
+                  <td class="number">{{ row.amount|money }} {{ row.currency }}</td>
                   <td>
                     {% if request.user.is_manager or row.created_by == request.user %}
                       <form class="row-actions" method="post" action="{% url 'book:delete_operation_charge' row.pk %}" data-confirm="Remove this {{ row.name }} entry?">
@@ -126,7 +126,7 @@
                     <span class="muted">{% if payment.reference %}Ref. {{ payment.reference }}, {% endif %}received by {{ payment.received_by.full_name|default:"someone" }}</span>
                   </td>
                   <td class="number">{{ payment.paid_on|date:"j M Y" }}</td>
-                  <td class="number amount-in">{{ payment.amount|floatformat:"2g" }} {{ payment.currency }}</td>
+                  <td class="number amount-in">{{ payment.amount|money }} {{ payment.currency }}</td>
                   <td>
                     {% if handles_money %}
                       <form class="row-actions" method="post" action="{% url 'book:delete_operation_payment' payment.pk %}" data-confirm="Remove this payment? Its cash book or bank entry is removed too.">
@@ -180,7 +180,7 @@
                 <tr>
                   <td><strong>{{ entry.description }}</strong><span class="muted">{{ entry.officer.full_name }}</span></td>
                   <td class="number">{{ entry.day|date:"j M Y" }}</td>
-                  <td class="number">{{ entry.amount|floatformat:"2g" }} {{ entry.currency }}</td>
+                  <td class="number">{{ entry.amount|money }} {{ entry.currency }}</td>
                 </tr>
               {% endfor %}
             </tbody>

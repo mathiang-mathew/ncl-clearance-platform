@@ -3,24 +3,22 @@
 
 {% comment %}
   Layout for pages before the workspace: sign in, register, invitations, passwords.
-  Green side on the left, the form on the right. On phones the green side sits on top.
+  A deep navy page that lightens towards the bottom, like the sky at dusk,
+  with the logo on top and the form in a white card in the middle.
 {% endcomment %}
 
 {% block body %}
 <div class="entry">
-  <aside class="entry-side">
-    <div class="entry-brand">
-      <img src="{% static 'img/brand/logo-white.png' %}" alt="{{ platform_name }}" width="320" height="240">
-    </div>
+  <header class="entry-brand">
+    <img src="{% static 'img/brand/logo-white.png' %}" alt="{{ platform_name }}" width="320" height="240">
     <p class="about">Truck records, border charges, documents and cash for clearing agencies at Nimule, kept in one place.</p>
-    <p class="small-print">Owned by {{ platform_owner }}</p>
-  </aside>
+  </header>
 
-  <main class="entry-main">
-    <div class="entry-box {% block box_class %}{% endblock %}">
-      {% include "includes/notices.html" %}
-      {% block content %}{% endblock %}
-    </div>
+  <main class="entry-box {% block box_class %}{% endblock %}">
+    {% include "includes/notices.html" %}
+    {% block content %}{% endblock %}
   </main>
+
+  <p class="small-print">Owned by {{ platform_owner }}</p>
 </div>
 {% endblock %}

@@ -351,14 +351,15 @@ class StatementAndDashboardTests(BookTestCase):
     def test_workspace_shows_cash_only_to_people_who_handle_money(self):
         self.client.force_login(self.finance)
         page = self.client.get(reverse("workspace:home"))
-        self.assertContains(page, "Cash in the office box, SSP")
+        self.assertContains(page, "Cash in the office box")
+        self.assertContains(page, '<span class="unit">SSP</span>')
         self.assertEqual(page.context["cash_now"]["SSP"], Decimal("50000"))
         self.assertIn(("in_progress", "In progress", 2), page.context["operation_counts"])
 
         self.client.force_login(self.officer)
         page = self.client.get(reverse("workspace:home"))
         self.assertNotContains(page, "Cash in the office box")
-        self.assertContains(page, "Operations: in progress")
+        self.assertContains(page, '<span class="tag brand">In progress</span>')
 
 
 class GridTests(BookTestCase):
@@ -532,6 +533,6 @@ class GridTests(BookTestCase):
     def test_grid_shows_totals_record_status_and_a_blank_row_to_copy(self):
         self.save_row(self.first, **{f"charge_{self.tariff.pk}": "2500"})
         page = self.client.get(reverse("book:grid"))
-        self.assertContains(page, "2,500.00")
+        self.assertContains(page, '2,500<span class="cents">.00</span>')
         self.assertContains(page, "15 missing")  # 16 needed charges, Tariff filled in
         self.assertContains(page, "<template data-blank-row>")

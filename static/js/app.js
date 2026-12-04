@@ -182,3 +182,31 @@ document.querySelectorAll(".field input[type=password]").forEach(function (box) 
     button.setAttribute("aria-label", showing ? "Show password" : "Hide password");
   });
 });
+
+// The top bar: press / anywhere to jump to "Find a truck", unless already typing
+const findTruck = document.getElementById("find-truck");
+
+if (findTruck) {
+  document.addEventListener("keydown", function (event) {
+    const typing = event.target.closest("input, textarea, select, [contenteditable]");
+    if (event.key === "/" && !typing && !event.ctrlKey && !event.metaKey) {
+      event.preventDefault();
+      findTruck.focus();
+    }
+  });
+}
+
+// The "New" menu closes when you click anywhere else, or press Escape
+const newMenu = document.querySelector(".new-menu");
+
+if (newMenu) {
+  document.addEventListener("click", function (event) {
+    if (newMenu.open && !newMenu.contains(event.target)) newMenu.open = false;
+  });
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && newMenu.open) {
+      newMenu.open = false;
+      newMenu.querySelector("summary").focus();
+    }
+  });
+}

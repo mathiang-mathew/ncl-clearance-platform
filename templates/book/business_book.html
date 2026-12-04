@@ -24,7 +24,7 @@
   {% for currency, amount in owed.items %}
     <div class="money-card">
       <p class="money-card-label">Owed by consignees, {{ currency }}</p>
-      <p class="money-card-total">{{ amount|floatformat:"2g" }}</p>
+      <p class="money-card-total">{{ amount|money }}</p>
     </div>
   {% endfor %}
 </div>
@@ -54,12 +54,12 @@
                 {% if operation.goods %}<span class="muted">{{ operation.goods }}</span>{% endif %}
               </td>
               <td class="number">
-                {{ operation.charged_ssp|floatformat:"2g" }} SSP
-                {% if operation.owed_ssp > 0 %}<span class="short">Owes {{ operation.owed_ssp|floatformat:"2g" }}</span>{% endif %}
+                {{ operation.charged_ssp|money }} SSP
+                {% if operation.owed_ssp > 0 %}<span class="short">Owes {{ operation.owed_ssp|money }}</span>{% endif %}
               </td>
               <td class="number">
-                {{ operation.charged_usd|floatformat:"2g" }} USD
-                {% if operation.owed_usd > 0 %}<span class="short">Owes {{ operation.owed_usd|floatformat:"2g" }}</span>{% endif %}
+                {{ operation.charged_usd|money }} USD
+                {% if operation.owed_usd > 0 %}<span class="short">Owes {{ operation.owed_usd|money }}</span>{% endif %}
               </td>
               <td>
                 {% if operation.missing %}<span class="muted">{{ operation.missing }} charge{{ operation.missing|pluralize }} missing</span>{% else %}Complete{% endif %}

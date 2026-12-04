@@ -6,10 +6,23 @@
 {% block content %}
 <div class="page-head">
   <div>
-    <h1>Good to see you, {{ request.user.get_short_name }}</h1>
+    <h1>Welcome, {{ request.user.get_short_name }}</h1>
     <p>{{ company.name }}{% if company.address %}, {{ company.address }}{% endif %}</p>
   </div>
 </div>
+
+{# The things people do most, one tap away #}
+<nav class="quick-actions" aria-label="Quick actions">
+  <a class="btn btn-main btn-small" href="{% url 'book:new_operation' %}">{% icon "add" %} New operation</a>
+  {% if request.user.is_manager or request.user.role == "field_officer" %}
+    <a class="btn btn-plain btn-small" href="{% url 'documents:new_document' %}">{% icon "upload_file" %} Upload a document</a>
+  {% endif %}
+  <a class="btn btn-plain btn-small" href="{% url 'book:new_bond' %}">{% icon "assignment" %} New bond</a>
+  {% if request.user.is_manager or request.user.role == "finance_officer" %}
+    <a class="btn btn-plain btn-small" href="{% url 'money:cash_book' %}">{% icon "point_of_sale" %} Cash book</a>
+  {% endif %}
+  <a class="btn btn-plain btn-small" href="{% url 'book:grid' %}">{% icon "table_edit" %} Edit as grid</a>
+</nav>
 
 {% if request.user.is_manager %}
   {% if fee.needs_attention or waiting_leave or waiting_debts %}

@@ -48,8 +48,11 @@ if (gridForm) {
 
   // ---------- Showing the state of each row ----------
 
+  // 12500.5 shows as 12,500 with a small raised .50, like the money filter on the server
   function money(amount) {
-    return amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const text = amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const point = text.lastIndexOf(".");
+    return '<span class="money">' + text.slice(0, point) + '<span class="cents">' + text.slice(point) + "</span></span>";
   }
 
   function readNumber(text) {
@@ -80,7 +83,7 @@ if (gridForm) {
       row.querySelectorAll('[data-currency="' + cell.dataset.total + '"]').forEach(function (box) {
         total += readNumber(box.value);
       });
-      cell.textContent = money(total);
+      cell.innerHTML = money(total); // only digits and commas, made here, so safe to put in as HTML
     });
     row.querySelector("[data-record]").textContent = missing ? missing + " missing" : "Complete";
 

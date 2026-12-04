@@ -2,7 +2,8 @@
 {% load icons static %}
 
 {% comment %}
-  Layout for the workspace: the green menu on the left and the page on the right.
+  Layout for the workspace: the menu on the left and the page on the right,
+  with a top bar to find a truck or add something new.
   The menu item for the current page is highlighted by checking the page's url name.
 {% endcomment %}
 
@@ -12,8 +13,8 @@
   <aside class="rail">
     <div class="rail-top">
       <a class="brand" href="{% url 'workspace:home' %}" aria-label="{{ platform_name }} workspace">
-        <img class="brand-logo" src="{% static 'img/brand/logo-white.png' %}" alt="" width="320" height="240">
-        <img class="brand-mark" src="{% static 'img/brand/logo-mark-white.png' %}" alt="" width="318" height="151">
+        <img class="brand-logo" src="{% static 'img/brand/logo.png' %}" alt="" width="320" height="240">
+        <img class="brand-mark" src="{% static 'img/brand/logo-mark.png' %}" alt="" width="318" height="151">
       </a>
       <button class="collapse-button" type="button" aria-pressed="false" aria-label="Make the menu smaller" title="Make the menu smaller">
         <span class="when-big">{% icon "left_panel_close" %}</span>
@@ -142,6 +143,30 @@
   </aside>
 
   <main class="main{% block main_class %}{% endblock %}">
+    {# Find any truck from every page, and quick ways to add things, like a banking app's top bar #}
+    <div class="top-bar">
+      <form class="find-truck" method="get" action="{% url 'book:business_book' %}" role="search">
+        {% icon "search" %}
+        <label class="visually-hidden" for="find-truck">Find a truck by number</label>
+        <input id="find-truck" type="search" name="truck" placeholder="Find a truck" autocomplete="off" enterkeyhint="search">
+        <kbd title="Press / to search">/</kbd>
+      </form>
+      <details class="new-menu">
+        <summary class="btn btn-main btn-small">{% icon "add" %} New</summary>
+        <div class="new-menu-items">
+          <a href="{% url 'book:new_operation' %}">{% icon "local_shipping" %} Operation</a>
+          {% if request.user.is_manager or request.user.role == "field_officer" %}
+            <a href="{% url 'documents:new_document' %}">{% icon "upload_file" %} Document</a>
+          {% endif %}
+          <a href="{% url 'book:new_bond' %}">{% icon "assignment" %} Bond</a>
+          {% if request.user.is_manager or request.user.role == "finance_officer" %}
+            <a href="{% url 'money:cash_book' %}">{% icon "point_of_sale" %} Cash entry</a>
+          {% endif %}
+          <a href="{% url 'book:customers' %}">{% icon "contacts" %} Customer</a>
+        </div>
+      </details>
+    </div>
+
     {% include "includes/notices.html" %}
     {% block content %}{% endblock %}
   </main>

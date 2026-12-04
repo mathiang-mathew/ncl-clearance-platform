@@ -1,3 +1,4 @@
+{% load icons %}
 {% comment %}
   The figures at the top of the workspace, like NimOps: cash in the office box,
   what consignees owe, and how many operations are in each status.
@@ -13,19 +14,23 @@
     <div class="money-cards">
       {% for currency, amount in cash_now.items %}
         <a class="money-card card-link" href="{% url 'money:cash_book' %}">
-          <p class="money-card-label">Cash in the office box, {{ currency }}</p>
-          <p class="money-card-total">{{ amount|floatformat:"2g" }}</p>
-          <p class="muted">Owed by consignees: {% for owed_currency, owed_amount in owed.items %}{% if owed_currency == currency %}{{ owed_amount|floatformat:"2g" }}{% endif %}{% endfor %}</p>
+          <p class="money-card-label">{% icon "point_of_sale" %} Cash in the office box</p>
+          <p class="money-card-total">{{ amount|money }} <span class="unit">{{ currency }}</span></p>
+          <p class="money-card-foot">
+            Owed by consignees
+            <strong>{% for owed_currency, owed_amount in owed.items %}{% if owed_currency == currency %}{{ owed_amount|money }}{% endif %}{% endfor %} {{ currency }}</strong>
+          </p>
         </a>
       {% endfor %}
     </div>
   {% endif %}
 
-  <div class="money-cards three{% if cash_now %} space-top{% endif %}">
+  <div class="money-cards three status-cards{% if cash_now %} space-top{% endif %}">
     {% for value, label, count in operation_counts %}
       <a class="money-card card-link" href="{% url 'book:business_book' %}?status={{ value }}">
-        <p class="money-card-label">Operations: {{ label|lower }}</p>
+        <p class="money-card-label">{% include "book/includes/status.html" with status=value %}</p>
         <p class="money-card-total">{{ count }}</p>
+        <p class="money-card-foot">operation{{ count|pluralize }}</p>
       </a>
     {% endfor %}
   </div>

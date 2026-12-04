@@ -22,7 +22,7 @@ ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
 
 # Branding. To rebrand the platform:
 #   1. change these two values here (or set them in .env)
-#   2. replace the five image files in static/img/brand/
+#   2. replace the six image files in static/img/brand/
 #   3. change the colours in static/css/brand.css
 PLATFORM_NAME = os.getenv("PLATFORM_NAME", "NCL Clearance")      # page titles and emails
 PLATFORM_OWNER = os.getenv("PLATFORM_OWNER", "National Carrier Logistics Ltd")
@@ -69,6 +69,8 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "accounts.context_processors.platform",
             ],
+            # Filters every page can use without {% load %}, like {{ amount|money }}
+            "builtins": ["accounts.templatetags.money"],
         },
     },
 ]

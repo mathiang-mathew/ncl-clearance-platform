@@ -98,7 +98,7 @@
     <div class="section-head">
       <h2>Team debts</h2>
       {% if owing_totals %}
-        <p>Still owed to the company: {% for row in owing_totals %}<strong>{{ row.total|floatformat:"2g" }} {{ row.currency }}</strong>{% if not forloop.last %} and {% endif %}{% endfor %}</p>
+        <p>Still owed to the company: {% for row in owing_totals %}<strong>{{ row.total|money }} {{ row.currency }}</strong>{% if not forloop.last %} and {% endif %}{% endfor %}</p>
       {% endif %}
     </div>
     <div class="table-wrap">

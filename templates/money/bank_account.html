@@ -16,8 +16,8 @@
 <div class="money-cards section">
   <div class="money-card">
     <p class="money-card-label">In the account now</p>
-    <p class="money-card-total">{{ balance|floatformat:"2g" }} {{ account.currency }}</p>
-    <p class="muted">Started with {{ account.opening_balance|floatformat:"2g" }} {{ account.currency }}, plus deposits, minus withdrawals. Check it against the bank statement each month.</p>
+    <p class="money-card-total">{{ balance|money }} {{ account.currency }}</p>
+    <p class="muted">Started with {{ account.opening_balance|money }} {{ account.currency }}, plus deposits, minus withdrawals. Check it against the bank statement each month.</p>
   </div>
 </div>
 
@@ -38,7 +38,7 @@
                   <span class="muted">{{ entry.get_direction_display }}{% if entry.reference %}, ref. {{ entry.reference }}{% endif %}{% if entry.cash_entry %}, office cash{% endif %}{% if entry.recorded_by %}, {{ entry.recorded_by.full_name }}{% endif %}</span>
                 </td>
                 <td class="number">{{ entry.day|date:"j M Y" }}</td>
-                <td class="number amount-{{ entry.direction }}">{% if entry.direction == "in" %}+{% else %}&minus;{% endif %}{{ entry.amount|floatformat:"2g" }}</td>
+                <td class="number amount-{{ entry.direction }}">{% if entry.direction == "in" %}+{% else %}&minus;{% endif %}{{ entry.amount|money }}</td>
                 <td>
                   {% if entry.truck_payment %}
                     <span class="muted">From the Business Book</span>

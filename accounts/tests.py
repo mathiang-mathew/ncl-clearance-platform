@@ -358,3 +358,19 @@ class CompanyProfileTests(TestCase):
         self.company.refresh_from_db()
         self.assertEqual(self.company.name, "National Carrier Logistics Limited")
         self.assertEqual(self.company.requested_name, "")
+
+
+class MoneyFilterTests(TestCase):
+    """{{ amount|money }} shows 12,500 with a small raised .50, like a banking app."""
+
+    def render(self, amount):
+        from django.template import engines
+
+        return engines["django"].from_string("{{ amount|money }}").render({"amount": amount})
+
+    def test_amounts_get_commas_and_small_cents(self):
+        from decimal import Decimal
+
+        self.assertEqual(self.render(Decimal("5216471.18")), '<span class="money">5,216,471<span class="cents">.18</span></span>')
+        self.assertEqual(self.render(-2000), '<span class="money">-2,000<span class="cents">.00</span></span>')
+        self.assertEqual(self.render(None), "")

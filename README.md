@@ -228,10 +228,11 @@ does not mean editing pages one by one:
 
 1. **Name and owner**: `PLATFORM_NAME` and `PLATFORM_OWNER`
    in `config/settings.py`, or set them in `.env`.
-2. **Logo and icons**: replace the five files in `static/img/brand/` and keep the same file names:
-   - `logo.png`, the full colour logo
-   - `logo-white.png`, the version for dark backgrounds
-   - `logo-mark-white.png`, just the symbol from the white logo, for the small side menu
+2. **Logo and icons**: replace the six files in `static/img/brand/` and keep the same file names:
+   - `logo.png`, the full colour logo, at the top of the side menu
+   - `logo-white.png`, the version for dark backgrounds, on the sign in pages
+   - `logo-mark.png`, just the symbol from the colour logo, for the small side menu
+   - `logo-mark-white.png`, just the symbol from the white logo
    - `favicon.png`, 32 by 32 pixels, for the browser tab
    - `icon-180.png`, 180 by 180 pixels, for phone home screens
 3. **Colours**: the six values in `static/css/brand.css`. The workspace and the admin both read them.
