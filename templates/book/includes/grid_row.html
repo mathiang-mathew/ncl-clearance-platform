@@ -26,7 +26,7 @@
     <td{% if field.errors %} class="cell-problem"{% endif %}>{{ field }}</td>
   {% endfor %}
   {% for currency, dated, total in row.totals %}
-    <td class="grid-figure" data-total="{{ currency }}" data-dated="{{ dated }}">{{ total|money }}</td>
+    <td class="grid-figure" data-total="{{ currency }}" data-dated="{{ dated }}">{{ total|money:currency }}</td>
   {% endfor %}
   <td class="grid-figure" data-record>{% if row.missing %}{{ row.missing }} missing{% else %}Complete{% endif %}</td>
   <td{% if row.comment.errors %} class="cell-problem"{% endif %}>{{ row.comment }}</td>

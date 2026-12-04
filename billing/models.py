@@ -7,6 +7,8 @@ from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 from django.utils import timezone
 
+from accounts.amounts import format_amount
+
 from .fees import refresh_paid_until
 
 
@@ -60,7 +62,7 @@ class Payment(models.Model):
 
     @property
     def amount_display(self):
-        return f"{self.amount:,.2f} {self.currency}"
+        return f"{format_amount(self.amount, self.currency)} {self.currency}"
 
 
 # Every time a payment is added, changed or deleted (one at a time or many at once

@@ -363,10 +363,10 @@ class CompanyProfileTests(TestCase):
 class MoneyFilterTests(TestCase):
     """{{ amount|money }} shows 12,500 with a small raised .50, like a banking app."""
 
-    def render(self, amount):
+    def render(self, amount, currency=""):
         from django.template import engines
 
-        return engines["django"].from_string("{{ amount|money }}").render({"amount": amount})
+        return engines["django"].from_string("{{ amount|money:currency }}").render({"amount": amount, "currency": currency})
 
     def test_amounts_get_commas_and_small_cents(self):
         from decimal import Decimal
@@ -374,3 +374,11 @@ class MoneyFilterTests(TestCase):
         self.assertEqual(self.render(Decimal("5216471.18")), '<span class="money">5,216,471<span class="cents">.18</span></span>')
         self.assertEqual(self.render(-2000), '<span class="money">-2,000<span class="cents">.00</span></span>')
         self.assertEqual(self.render(None), "")
+
+    def test_ssp_has_no_cents_but_usd_keeps_them(self):
+        from decimal import Decimal
+
+        self.assertEqual(self.render(Decimal("25000.00"), "SSP"), '<span class="money">25,000</span>')
+        self.assertEqual(self.render(Decimal("1250.00"), "USD"), '<span class="money">1,250<span class="cents">.00</span></span>')
+        # A rare SSP fraction is kept, so totals never look wrong
+        self.assertEqual(self.render(Decimal("25000.50"), "SSP"), '<span class="money">25,000<span class="cents">.50</span></span>')

@@ -28,11 +28,11 @@
   {% for row in summary %}
     <div class="money-card">
       <p class="money-card-label">{{ row.currency }} at the end of the day</p>
-      <p class="money-card-total">{{ row.end|money }}</p>
+      <p class="money-card-total">{{ row.end|money:row.currency }}</p>
       <dl>
-        <div><dt>Start of day</dt><dd>{{ row.start|money }}</dd></div>
-        <div><dt>In</dt><dd>{% if row.money_in %}+{% endif %}{{ row.money_in|money }}</dd></div>
-        <div><dt>Out</dt><dd>{% if row.money_out %}&minus;{% endif %}{{ row.money_out|money }}</dd></div>
+        <div><dt>Start of day</dt><dd>{{ row.start|money:row.currency }}</dd></div>
+        <div><dt>In</dt><dd>{% if row.money_in %}+{% endif %}{{ row.money_in|money:row.currency }}</dd></div>
+        <div><dt>Out</dt><dd>{% if row.money_out %}&minus;{% endif %}{{ row.money_out|money:row.currency }}</dd></div>
       </dl>
     </div>
   {% endfor %}
@@ -55,7 +55,7 @@
                   <strong>{{ entry.description }}</strong>
                   <span class="muted">{{ entry.get_category_display }}, {{ entry.created_at|date:"H:i" }}{% if entry.recorded_by %}, {{ entry.recorded_by.full_name }}{% endif %}</span>
                 </td>
-                <td class="number amount-{{ entry.direction }}">{% if entry.direction == "in" %}+{% else %}&minus;{% endif %}{{ entry.amount|money }} {{ entry.currency }}</td>
+                <td class="number amount-{{ entry.direction }}">{% if entry.direction == "in" %}+{% else %}&minus;{% endif %}{{ entry.amount|money:entry.currency }} {{ entry.currency }}</td>
                 <td>
                   {% if can_record and not entry.is_automatic %}
                     {% if request.user.is_manager or entry.recorded_by == request.user %}
@@ -122,12 +122,12 @@
           <table class="count-table">
             <thead><tr><th><span class="visually-hidden">What</span></th>{% for row in rows %}<th>{{ row.currency }}</th>{% endfor %}</tr></thead>
             <tbody>
-              <tr><th>Book</th>{% for row in rows %}<td class="number">{{ row.expected|money }}</td>{% endfor %}</tr>
-              <tr><th>Counted</th>{% for row in rows %}<td class="number">{{ row.counted|money }}</td>{% endfor %}</tr>
+              <tr><th>Book</th>{% for row in rows %}<td class="number">{{ row.expected|money:row.currency }}</td>{% endfor %}</tr>
+              <tr><th>Counted</th>{% for row in rows %}<td class="number">{{ row.counted|money:row.currency }}</td>{% endfor %}</tr>
               <tr>
                 <th>Difference</th>
                 {% for row in rows %}
-                  <td class="number{% if row.difference < 0 %} short{% endif %}">{% if row.difference %}{{ row.difference|money }}{% else %}None{% endif %}</td>
+                  <td class="number{% if row.difference < 0 %} short{% endif %}">{% if row.difference %}{{ row.difference|money:row.currency }}{% else %}None{% endif %}</td>
                 {% endfor %}
               </tr>
             </tbody>

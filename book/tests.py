@@ -533,6 +533,6 @@ class GridTests(BookTestCase):
     def test_grid_shows_totals_record_status_and_a_blank_row_to_copy(self):
         self.save_row(self.first, **{f"charge_{self.tariff.pk}": "2500"})
         page = self.client.get(reverse("book:grid"))
-        self.assertContains(page, '2,500<span class="cents">.00</span>')
+        self.assertContains(page, '<span class="money">2,500</span>')  # an SSP total, so no cents
         self.assertContains(page, "15 missing")  # 16 needed charges, Tariff filled in
         self.assertContains(page, "<template data-blank-row>")

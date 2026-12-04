@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django import forms
 from django.db.models import Q
 from django.utils import timezone
@@ -5,6 +7,13 @@ from django.utils import timezone
 from money.models import BankAccount
 
 from .models import CURRENCY_CHOICES, Bond, Charge, Customer, Operation, OperationPayment
+
+
+def box_value(amount, currency):
+    """What an amount box shows: 25000 for SSP rather than 25000.00, since SSP has no cents."""
+    if amount is not None and currency == "SSP" and amount == amount.to_integral_value():
+        return amount.quantize(Decimal(1))
+    return amount
 
 
 def tidy_truck_number(number):
@@ -61,6 +70,8 @@ class ChargeForm(forms.ModelForm):
         # Sensible choices if these are left out
         self.fields["kind"].required = False
         self.fields["sort_order"].required = False
+        if self.instance.pk:
+            self.initial["usual_amount"] = box_value(self.instance.usual_amount, self.instance.currency)
 
     def clean_name(self):
         return " ".join(self.cleaned_data["name"].split())
@@ -136,7 +147,7 @@ class OperationForm(forms.ModelForm):
                 max_digits=14,
                 decimal_places=2,
                 required=False,
-                initial=saved.get(charge.pk),
+                initial=box_value(saved.get(charge.pk), charge.currency),
                 # data-required lets the page count the needed boxes that are still empty
                 widget=forms.NumberInput(attrs={"step": "any", "data-required": "1" if charge.required else "0"}),
             )

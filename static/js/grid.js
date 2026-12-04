@@ -48,10 +48,13 @@ if (gridForm) {
 
   // ---------- Showing the state of each row ----------
 
-  // 12500.5 shows as 12,500 with a small raised .50, like the money filter on the server
-  function money(amount) {
-    const text = amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  // Like the money filter on the server: 12,500 with a small raised .50,
+  // and SSP without cents (25,000) unless it really has a fraction
+  function money(amount, currency) {
+    let text = amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    if (currency === "SSP" && text.endsWith(".00")) text = text.slice(0, -3);
     const point = text.lastIndexOf(".");
+    if (point < 0) return '<span class="money">' + text + "</span>";
     return '<span class="money">' + text.slice(0, point) + '<span class="cents">' + text.slice(point) + "</span></span>";
   }
 
@@ -83,7 +86,7 @@ if (gridForm) {
       row.querySelectorAll('[data-currency="' + cell.dataset.total + '"]').forEach(function (box) {
         total += readNumber(box.value);
       });
-      cell.innerHTML = money(total); // only digits and commas, made here, so safe to put in as HTML
+      cell.innerHTML = money(total, cell.dataset.total); // only digits and commas, made here, so safe as HTML
     });
     row.querySelector("[data-record]").textContent = missing ? missing + " missing" : "Complete";
 

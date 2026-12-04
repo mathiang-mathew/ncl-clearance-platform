@@ -12,6 +12,8 @@ National Carrier Logistics' paper record book.
 from django.conf import settings
 from django.db import models
 
+from accounts.amounts import format_amount
+
 CURRENCY_CHOICES = [("SSP", "SSP"), ("USD", "USD")]
 
 
@@ -83,7 +85,7 @@ class Charge(models.Model):
     def amount_display(self):
         if self.usual_amount is None:
             return "Changes per truck"
-        return f"{self.usual_amount:,.2f} {self.currency}"
+        return f"{format_amount(self.usual_amount, self.currency)} {self.currency}"
 
 
 class Operation(models.Model):

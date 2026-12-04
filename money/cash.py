@@ -17,6 +17,8 @@ from django.db import transaction
 from django.db.models import Q, Sum
 from django.utils import timezone
 
+from accounts.amounts import format_amount
+
 from .models import CURRENCIES, CashEntry, DailyClosing
 
 ZERO = Decimal("0")
@@ -88,7 +90,7 @@ def close_day(company, day, counted_ssp, counted_usd, user, note=""):
                 amount=abs(difference),
                 currency=currency,
                 category="count",
-                description=f"Counted {counted:,.2f}, the book said {expected:,.2f}",
+                description=f"Counted {format_amount(counted, currency)}, the book said {format_amount(expected, currency)}",
                 closing=closing,
                 recorded_by=user,
             )

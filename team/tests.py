@@ -123,7 +123,7 @@ class DebtTests(TeamTestCase):
         self.client.post(reverse("team:decide_debt", args=[debt.pk]), {"decision": "approve"})
         page = self.client.get(reverse("team:debts"))
         self.assertContains(page, "Still owed to the company")
-        self.assertContains(page, "150,000.00 SSP")
+        self.assertContains(page, '<span class="money">150,000</span> SSP')  # SSP has no cents
 
         self.client.post(reverse("team:debt_repaid", args=[debt.pk]))
         debt.refresh_from_db()

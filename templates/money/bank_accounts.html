@@ -24,7 +24,7 @@
                   <strong>{{ account.bank_name }}, {{ account.currency }}</strong>
                   <span class="muted">{{ account.account_name }}, {{ account.account_number }}{% if not account.is_active %}, switched off{% endif %}</span>
                 </td>
-                <td class="number"><strong>{{ account.current_balance|money }} {{ account.currency }}</strong></td>
+                <td class="number"><strong>{{ account.current_balance|money:account.currency }} {{ account.currency }}</strong></td>
                 <td>
                   <div class="row-actions">
                     <a class="btn btn-plain btn-small" href="{% url 'money:bank_account' account.pk %}">Open</a>

@@ -9,6 +9,8 @@ from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils import timezone
 
+from accounts.amounts import format_amount
+
 CURRENCY_CHOICES = [("SSP", "SSP"), ("USD", "USD")]
 
 
@@ -110,4 +112,4 @@ class DebtRequest(StaffRequest):
 
     @property
     def amount_display(self):
-        return f"{self.amount:,.2f} {self.currency}"
+        return f"{format_amount(self.amount, self.currency)} {self.currency}"

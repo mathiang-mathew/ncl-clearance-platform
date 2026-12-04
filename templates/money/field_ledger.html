@@ -31,7 +31,7 @@
                 <td><strong>{{ officer.full_name }}</strong></td>
                 {% for currency, amount in officer.holding.items %}
                   <td class="number{% if amount < 0 %} short{% endif %}">
-                    {{ amount|money }} {{ currency }}
+                    {{ amount|money:currency }} {{ currency }}
                     {% if amount < 0 %}<span class="muted">The agency owes them</span>{% endif %}
                   </td>
                 {% endfor %}
@@ -54,7 +54,7 @@
     {% for row in my_holding %}
       <div class="money-card">
         <p class="money-card-label">{% if row.owed %}The agency owes you, {{ row.currency }}{% else %}{{ row.currency }} you are holding{% endif %}</p>
-        <p class="money-card-total">{{ row.plain|money }}</p>
+        <p class="money-card-total">{{ row.plain|money:row.currency }}</p>
       </div>
     {% endfor %}
   </div>
@@ -77,7 +77,7 @@
                   <span class="muted">{{ entry.get_kind_display }}{% if entry.operation %}, for <a href="{% url 'book:operation' entry.operation.pk %}">{{ entry.operation.truck_number }}</a>{% endif %}{% if office and not chosen_officer %}, {{ entry.officer.full_name }}{% endif %}{% if entry.recorded_by and entry.recorded_by != entry.officer %}, recorded by {{ entry.recorded_by.full_name }}{% endif %}</span>
                 </td>
                 <td class="number">{{ entry.day|date:"j M Y" }}</td>
-                <td class="number{% if entry.adds_to_holding %} amount-in{% endif %}">{% if entry.adds_to_holding %}+{% else %}&minus;{% endif %}{{ entry.amount|money }} {{ entry.currency }}</td>
+                <td class="number{% if entry.adds_to_holding %} amount-in{% endif %}">{% if entry.adds_to_holding %}+{% else %}&minus;{% endif %}{{ entry.amount|money:entry.currency }} {{ entry.currency }}</td>
                 <td>
                   {% if request.user.is_manager or entry.recorded_by == request.user %}
                     <form class="row-actions" method="post" action="{% url 'money:delete_field_entry' entry.pk %}" data-confirm="Remove this entry?{% if entry.cash_entry %} Its cash book entry is removed too.{% endif %}">

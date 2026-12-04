@@ -15,10 +15,10 @@
       {% for currency, amount in cash_now.items %}
         <a class="money-card card-link" href="{% url 'money:cash_book' %}">
           <p class="money-card-label">{% icon "point_of_sale" %} Cash in the office box</p>
-          <p class="money-card-total">{{ amount|money }} <span class="unit">{{ currency }}</span></p>
+          <p class="money-card-total">{{ amount|money:currency }} <span class="unit">{{ currency }}</span></p>
           <p class="money-card-foot">
             Owed by consignees
-            <strong>{% for owed_currency, owed_amount in owed.items %}{% if owed_currency == currency %}{{ owed_amount|money }}{% endif %}{% endfor %} {{ currency }}</strong>
+            <strong>{% for owed_currency, owed_amount in owed.items %}{% if owed_currency == currency %}{{ owed_amount|money:currency }}{% endif %}{% endfor %} {{ currency }}</strong>
           </p>
         </a>
       {% endfor %}
