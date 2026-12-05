@@ -1,0 +1,123 @@
+{% extends "admin/base_site.html" %}
+{% load admin_home log %}
+
+{% comment %}
+  The admin's home page: a welcome, the numbers that need attention,
+  the lists you can open, and your latest changes.
+{% endcomment %}
+
+{% block bodyclass %}{{ block.super }} dashboard{% endblock %}
+{% block nav-breadcrumbs %}{% endblock %}
+{% block nav-sidebar %}{% endblock %}
+{% block content_title %}{% endblock %}
+
+{% block content %}
+{% admin_summary as summary %}
+{% url 'admin:accounts_company_changelist' as companies_url %}
+<div class="admin-home">
+  <h1>Welcome, {% firstof user.get_short_name user.get_username %}</h1>
+  <p class="lead">Approve new agencies, record their monthly fees, and pause or restore access.</p>
+
+  <nav class="quick-actions" aria-label="Quick actions">
+    <a class="button default" href="{% url 'admin:billing_payment_add' %}">Record a payment</a>
+    <a class="button" href="{{ companies_url }}?status__exact=pending">Review new agencies</a>
+    <a class="button" href="{% url 'admin:accounts_invitation_changelist' %}">Invitations</a>
+  </nav>
+
+  <div class="admin-cards">
+    <a class="admin-card{% if summary.waiting %} attention{% endif %}" href="{{ companies_url }}?status__exact=pending">
+      <span class="label">Waiting for approval</span>
+      <span class="number">{{ summary.waiting }}</span>
+      <span class="foot">
+        {% if summary.name_changes %}
+          And {{ summary.name_changes }} name change{{ summary.name_changes|pluralize }} to review
+        {% else %}
+          New agencies that registered
+        {% endif %}
+      </span>
+    </a>
+
+    <a class="admin-card{% if summary.late %} alarm{% endif %}" href="{{ companies_url }}?fee={% if summary.ready_to_pause %}pause_now{% else %}late{% endif %}">
+      <span class="label">Late fees</span>
+      <span class="number">{{ summary.late }}</span>
+      <span class="foot">
+        {% if summary.ready_to_pause %}
+          {{ summary.ready_to_pause }} ready to pause
+        {% else %}
+          {{ summary.due_soon }} due within 7 days
+        {% endif %}
+      </span>
+    </a>
+
+    <a class="admin-card" href="{{ companies_url }}?status__exact=approved">
+      <span class="label">Agencies using it</span>
+      <span class="number">{{ summary.approved }}</span>
+      <span class="foot">{% if summary.paused %}{{ summary.paused }} paused{% else %}None paused{% endif %}</span>
+    </a>
+
+    <a class="admin-card" href="{% url 'admin:billing_payment_changelist' %}?paid_on__year={{ summary.today.year }}&amp;paid_on__month={{ summary.today.month }}">
+      <span class="label">Paid in {{ summary.today|date:"F" }}</span>
+      {% for row in summary.paid %}
+        <span class="number">{{ row.total|money:row.currency }}<small>{{ row.currency }}</small></span>
+      {% empty %}
+        <span class="number">0<small>USD</small></span>
+      {% endfor %}
+      <span class="foot">{{ summary.payments }} payment{{ summary.payments|pluralize }}</span>
+    </a>
+  </div>
+
+  <div class="admin-columns">
+    <section aria-labelledby="manage-title">
+      <h2 class="admin-section-title" id="manage-title">Manage</h2>
+      <ul class="admin-list">
+        {% for app in app_list %}
+          {% for model in app.models %}
+            <li>
+              <div class="what">
+                <a href="{{ model.admin_url }}">{{ model.name }}</a>
+                <p>
+                  {% if model.object_name == "Company" %}Approve agencies, pause or restore access, and approve name changes.
+                  {% elif model.object_name == "Payment" %}Monthly fees received, with a receipt for each one.
+                  {% elif model.object_name == "User" %}Everyone who can sign in, with their company and role.
+                  {% elif model.object_name == "Invitation" %}Sign up links sent to new staff, and whether they were used.
+                  {% else %}{{ app.name }}{% endif %}
+                </p>
+              </div>
+              {% if model.add_url %}
+                <a class="button" href="{{ model.add_url }}">{% if model.object_name == "Payment" %}Record{% else %}Add{% endif %}</a>
+              {% endif %}
+            </li>
+          {% endfor %}
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section aria-labelledby="latest-title">
+      <h2 class="admin-section-title" id="latest-title">Your latest changes</h2>
+      {% get_admin_log 8 as admin_log for_user user %}
+      <ul class="admin-list">
+        {% for entry in admin_log %}
+          <li>
+            <div class="what">
+              {% if entry.is_deletion or not entry.get_admin_url %}
+                {{ entry.object_repr }}
+              {% else %}
+                <a href="{{ entry.get_admin_url }}">{{ entry.object_repr }}</a>
+              {% endif %}
+              <p>
+                {% if entry.is_addition %}Added{% elif entry.is_change %}Changed{% else %}Deleted{% endif %}
+                {% if entry.content_type %}{{ entry.content_type.name }}{% endif %}
+              </p>
+            </div>
+            <span class="when">{{ entry.action_time|date:"j M" }}</span>
+          </li>
+        {% empty %}
+          <li><span class="empty-note">Nothing yet. Approvals and payments you record will show here.</span></li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block sidebar %}{% endblock %}

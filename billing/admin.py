@@ -7,13 +7,14 @@ gives that month's income.
 from django.contrib import admin
 from django.db.models import Sum
 
+from accounts.admin_titles import PlainListTitle
 from accounts.emails import long_date, send_payment_receipt_email
 
 from .models import Payment
 
 
 @admin.register(Payment)
-class PaymentAdmin(admin.ModelAdmin):
+class PaymentAdmin(PlainListTitle, admin.ModelAdmin):
     list_display = ["receipt_number", "company", "paid_on", "amount_display", "months", "method", "reference", "recorded_by"]
     list_filter = ["method", "currency"]
     search_fields = ["company__name", "reference"]

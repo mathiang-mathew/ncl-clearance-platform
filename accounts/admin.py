@@ -8,8 +8,10 @@ name changes. Agency staff never see these pages.
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 from django.contrib.auth.forms import UserChangeForm, UserCreationForm
+from django.contrib.auth.models import Group
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.html import format_html
 
 from billing.fees import fee_status, refresh_paid_until, start_fee
 
@@ -19,6 +21,7 @@ from .emails import (
     send_company_approved_email,
     send_name_change_email,
 )
+from .admin_titles import PlainListTitle
 from .models import Company, Invitation, User
 
 
@@ -57,26 +60,56 @@ class FeeFilter(admin.SimpleListFilter):
         return queryset.filter(pk__in=wanted)
 
 
+class NameChangeFilter(admin.SimpleListFilter):
+    """Lists the companies that asked for a new name."""
+
+    title = "name change"
+    parameter_name = "name_change"
+
+    def lookups(self, request, model_admin):
+        return [("asked", "Asked for a new name")]
+
+    def queryset(self, request, queryset):
+        if self.value() == "asked":
+            return queryset.exclude(requested_name="")
+        return queryset
+
+
+# The colour of each status tag in the companies list (see .tag in admin.css)
+STATUS_COLOURS = {
+    Company.PENDING: "amber",
+    Company.APPROVED: "green",
+    Company.SUSPENDED: "red",
+}
+
+
 @admin.register(Company)
-class CompanyAdmin(admin.ModelAdmin):
-    list_display = ["name", "status", "fee_column", "requested_name", "phone", "created_at"]
-    list_filter = ["status", FeeFilter]
+class CompanyAdmin(PlainListTitle, admin.ModelAdmin):
+    list_display = ["name", "status_column", "fee_column", "requested_name", "phone", "created_at"]
+    list_filter = ["status", FeeFilter, NameChangeFilter]
     search_fields = ["name", "registration_number", "phone"]
     readonly_fields = ["created_at", "approved_at", "paid_until"]
     actions = ["approve_companies", "suspend_companies", "approve_name_change", "reject_name_change"]
+
+    @admin.display(description="Status", ordering="status")
+    def status_column(self, company):
+        colour = STATUS_COLOURS.get(company.status, "")
+        return format_html('<span class="tag {}">{}</span>', colour, company.get_status_display())
 
     @admin.display(description="Monthly fee", ordering="paid_until")
     def fee_column(self, company):
         fee = fee_status(company)
         if fee.state == "free":
-            return "Free"
+            return format_html('<span class="tag">{}</span>', "Free")
         if fee.state == "not_started":
-            return "Starts on approval"
+            return format_html('<span class="tag">{}</span>', "Starts on approval")
         if fee.state == "pause_now":
-            return f"{fee.days} days late, pause"
+            return format_html('<span class="tag red">{} days late, pause</span>', fee.days)
         if fee.state == "late":
-            return f"{fee.days} day{'s' if fee.days != 1 else ''} late"
-        return f"Paid until {fee.paid_until:%d %b %Y}"
+            return format_html('<span class="tag red">{} day{} late</span>', fee.days, "s" if fee.days != 1 else "")
+        if fee.state == "due_soon":
+            return format_html('<span class="tag amber">Due {}</span>', f"{fee.paid_until:%d %b %Y}")
+        return format_html('<span class="tag green">Paid until {}</span>', f"{fee.paid_until:%d %b %Y}")
 
     def save_model(self, request, company, form, change):
         super().save_model(request, company, form, change)
@@ -140,7 +173,7 @@ class CompanyAdmin(admin.ModelAdmin):
 
 
 @admin.register(User)
-class UserAdmin(DjangoUserAdmin):
+class UserAdmin(PlainListTitle, DjangoUserAdmin):
     form = AdminUserEditForm
     add_form = AdminUserCreateForm
     ordering = ["email"]
@@ -159,8 +192,12 @@ class UserAdmin(DjangoUserAdmin):
 
 
 @admin.register(Invitation)
-class InvitationAdmin(admin.ModelAdmin):
+class InvitationAdmin(PlainListTitle, admin.ModelAdmin):
     list_display = ["full_name", "email", "company", "role", "created_at", "expires_at", "accepted_at", "cancelled_at"]
     list_filter = ["company", "role"]
     search_fields = ["full_name", "email"]
     exclude = ["token_hash"]
+
+
+# Groups are not used: each person's role is set on their own account
+admin.site.unregister(Group)

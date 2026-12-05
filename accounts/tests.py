@@ -401,3 +401,46 @@ class MoneyFilterTests(TestCase):
         self.assertEqual(self.render(Decimal("1250.00"), "USD"), '<span class="money">1,250<span class="cents">.00</span></span>')
         # A rare SSP fraction is kept, so totals never look wrong
         self.assertEqual(self.render(Decimal("25000.50"), "SSP"), '<span class="money">25,000<span class="cents">.50</span></span>')
+
+
+class AdminPagesTests(TestCase):
+    """The platform admin's home page and companies list."""
+
+    def setUp(self):
+        self.admin = User.objects.create_superuser(email="admin@platform.test", password=PASSWORD, full_name="Platform Admin")
+        self.client.force_login(self.admin)
+        self.waiting = make_company("Waiting Agency Ltd", approved=False)
+        self.late = make_company("Late Agency Ltd")
+        self.late.paid_until = timezone.localdate() - timedelta(days=10)
+        self.late.save()
+
+    def test_home_counts_what_needs_attention(self):
+        from .templatetags.admin_home import admin_summary
+
+        summary = admin_summary()
+        self.assertEqual(summary["waiting"], 1)
+        self.assertEqual(summary["approved"], 1)
+        self.assertEqual(summary["late"], 1)
+        self.assertEqual(summary["ready_to_pause"], 1)
+
+        response = self.client.get(reverse("admin:index"))
+        self.assertContains(response, "Welcome, Platform")
+        self.assertContains(response, "1 ready to pause")
+        self.assertContains(response, "Record a payment")
+
+    def test_groups_are_not_shown(self):
+        response = self.client.get(reverse("admin:index"))
+        self.assertNotContains(response, "Groups")
+
+    def test_company_list_shows_status_and_fee_as_tags(self):
+        response = self.client.get(reverse("admin:accounts_company_changelist"))
+        self.assertContains(response, "<h1>Companies</h1>", html=True)
+        self.assertContains(response, '<span class="tag amber">Waiting for approval</span>', html=True)
+        self.assertContains(response, '<span class="tag red">10 days late, pause</span>', html=True)
+
+    def test_name_change_filter_lists_only_requests(self):
+        self.late.requested_name = "Prompt Payers Ltd"
+        self.late.save()
+        response = self.client.get(reverse("admin:accounts_company_changelist") + "?name_change=asked")
+        self.assertContains(response, "Late Agency Ltd")
+        self.assertNotContains(response, "Waiting Agency Ltd")

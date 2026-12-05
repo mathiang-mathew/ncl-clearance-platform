@@ -2,30 +2,25 @@
 {% load i18n static assets %}
 
 {% comment %}
-  Our version of Django's admin frame: the platform logo in the header,
-  the platform's browser icon, and brand.css plus admin.css for the brand colours.
+  Our version of Django's admin frame: a white top bar with the platform logo,
+  the account links as small pills, and admin.css for the same look as the workspace.
+  The admin is light only, so Django's dark mode file and theme button are left out.
 {% endcomment %}
 
 {% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
 
-{% block dark-mode-vars %}
-  <script>
-    // Light is the default for the admin, even when the computer is set to dark.
-    // This runs once per browser. After that, a choice made with the theme button is kept.
-    if (localStorage.getItem("ncl-light-default") !== "yes") {
-      localStorage.setItem("theme", "light");
-      localStorage.setItem("ncl-light-default", "yes");
-    }
-  </script>
-  {{ block.super }}
-{% endblock %}
+{% block dark-mode-vars %}{% endblock %}
 
 {% block extrahead %}
   {{ block.super }}
   <link rel="icon" type="image/png" href="{% asset 'img/brand/favicon.png' %}">
 {% endblock %}
 
-{% block extrastyle %}
+{% comment %}
+  Our styles load last, after Django's list, form and phone styles,
+  so ours win wherever the two set the same thing.
+{% endcomment %}
+{% block responsive %}
   {{ block.super }}
   <link rel="stylesheet" href="{% asset 'css/brand.css' %}">
   <link rel="stylesheet" href="{% asset 'css/admin.css' %}">
@@ -34,13 +29,29 @@
 {% block branding %}
 <div id="site-name">
   <a class="admin-brand" href="{% url 'admin:index' %}">
-    <img src="{% asset 'img/brand/logo-white.png' %}" alt="{{ platform_name }}" width="320" height="240">
-    <span>{{ site_header }}</span>
+    <img class="logo-dark" src="{% asset 'img/brand/logo-mark.png' %}" alt="" width="320" height="240">
+    <img class="logo-light" src="{% asset 'img/brand/logo-white.png' %}" alt="" width="320" height="240">
+    <strong>{{ platform_name }}</strong>
+    <span class="admin-badge">Admin</span>
   </a>
 </div>
-{% if user.is_anonymous %}
-  {% include "admin/color_theme_toggle.html" %}
-{% endif %}
+{% endblock %}
+
+{% block welcome-msg %}
+  <span class="admin-who">Signed in as <strong>{% firstof user.get_short_name user.get_username %}</strong></span>
+{% endblock %}
+
+{% block userlinks %}
+  {% if site_url %}
+    <a class="admin-pill" href="{{ site_url }}">View site</a>
+  {% endif %}
+  {% if user.has_usable_password %}
+    <a class="admin-pill" href="{% url 'admin:password_change' %}">Change password</a>
+  {% endif %}
+  <form id="logout-form" method="post" action="{% url 'admin:logout' %}">
+    {% csrf_token %}
+    <button type="submit" class="admin-pill">Log out</button>
+  </form>
 {% endblock %}
 
 {% block nav-global %}{% endblock %}

@@ -6,7 +6,7 @@
   {% if totals %}
     <p class="fee-totals">
       Total of this list:
-      {% for row in totals %}<strong>{{ row.total|floatformat:"2g" }} {{ row.currency }}</strong>{% if not forloop.last %} and {% endif %}{% endfor %}
+      {% for row in totals %}<strong>{{ row.total|money:row.currency }} {{ row.currency }}</strong>{% if not forloop.last %} and {% endif %}{% endfor %}
     </p>
   {% endif %}
   {{ block.super }}
