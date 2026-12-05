@@ -4,14 +4,14 @@
 {% comment %}
   Layout for pages before the workspace: sign in, register, invitations, passwords.
   A deep navy page that lightens towards the bottom, like the sky at dusk,
-  with the logo on top and the form in a white card in the middle.
+  with the logo on top, the form in a white card in the middle,
+  and what the platform is and who owns it in small text at the bottom.
 {% endcomment %}
 
 {% block body %}
 <div class="entry">
   <header class="entry-brand">
     <img src="{% asset 'img/brand/logo-white.png' %}" alt="{{ platform_name }}" width="320" height="240">
-    <p class="about">Truck records, border charges, documents and cash for clearing agencies at Nimule, kept in one place.</p>
   </header>
 
   <main class="entry-box {% block box_class %}{% endblock %}">
@@ -19,6 +19,9 @@
     {% block content %}{% endblock %}
   </main>
 
-  <p class="small-print">Owned by {{ platform_owner }}</p>
+  <footer class="small-print">
+    <p>Truck records, border charges, documents and cash for clearing agencies at Nimule, kept in one place.</p>
+    <p>Owned by {{ platform_owner }}</p>
+  </footer>
 </div>
 {% endblock %}

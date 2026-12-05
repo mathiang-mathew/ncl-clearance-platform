@@ -479,13 +479,6 @@ img {
   height: auto;
 }
 
-.entry-brand .about {
-  max-width: 38ch;
-  font-size: 15px;
-  line-height: 1.55;
-  color: var(--on-deep);
-}
-
 /* The form sits in a white card that floats on the navy */
 .entry-box {
   width: 100%;
@@ -512,8 +505,13 @@ img {
 }
 
 .entry .small-print {
+  display: grid;
+  gap: 4px;
+  max-width: 44ch;
   margin-top: auto;
   font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
   color: var(--on-deep-quiet);
 }
 
@@ -2495,10 +2493,6 @@ td .muted {
 
   .entry-brand img {
     width: 104px;
-  }
-
-  .entry-brand .about {
-    display: none;
   }
 
   .entry-box {
