@@ -1425,11 +1425,16 @@ body.login {
   background-attachment: fixed;
 }
 
+body.login {
+  padding: 0;
+}
+
 .login #container {
+  box-sizing: border-box;
   width: 100%;
-  max-width: 440px;
+  max-width: 480px;
   margin: 0 auto;
-  padding: 56px 20px 40px;
+  padding: 56px 20px 28px;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -1443,6 +1448,7 @@ body.login {
   border: 0;
   background: transparent;
   justify-content: center;
+  align-items: center;
 }
 
 .login #site-name a.admin-brand {
@@ -1460,10 +1466,32 @@ body.login {
   height: auto;
 }
 
+/* The logo already shows the name, so the words stay for screen readers only */
 .login #site-name .admin-brand strong {
-  color: var(--white);
-  font-size: 15px;
-  font-weight: 400;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* The owner line sits at the bottom of the page in small text, as on the workspace sign in */
+.login #container {
+  min-height: 100vh;
+}
+
+.login #footer {
+  margin-top: auto;
+  padding-top: 32px;
+  text-align: center;
+}
+
+.login .small-print {
+  margin: 0;
+  padding: 0;
+  color: var(--on-deep-quiet);
+  font-size: 13px;
 }
 
 .login .admin-badge {
@@ -1524,6 +1552,7 @@ body.login {
 .login .submit-row input {
   width: 100%;
   min-height: 46px;
+  text-transform: none;
   border-color: var(--deep);
   background: var(--deep);
   color: var(--white);
