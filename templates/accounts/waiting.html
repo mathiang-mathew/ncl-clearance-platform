@@ -12,18 +12,18 @@
     {% icon "lock" %}
     <div>
       <strong>Your records are safe</strong>
-      <p class="muted">Nothing has been deleted. Everything will be here as you left it once access is restored.</p>
+      <p class="muted">Nothing was deleted. Everything comes back when access is restored.</p>
     </div>
   </div>
 {% else %}
-  <h1>Your company is waiting for approval</h1>
-  <p class="lead">Thank you for registering {{ company.name }}. We check every new company before it can use the platform. You will get an email at {{ request.user.email }} as soon as you are approved.</p>
+  <h1>Waiting for approval</h1>
+  <p class="lead">Thank you for registering {{ company.name }}. We check every new agency, and will email you once it is approved.</p>
 
   <div class="status-line">
     {% icon "hourglass_empty" %}
     <div>
       <strong>Registered {{ company.created_at|date:"j F Y" }}</strong>
-      <p class="muted">Until then, nobody else can see your company.</p>
+      <p class="muted">{{ request.user.email }}</p>
     </div>
   </div>
 {% endif %}

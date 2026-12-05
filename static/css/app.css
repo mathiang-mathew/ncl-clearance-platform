@@ -1300,7 +1300,7 @@ td .muted {
   display: flex;
   gap: 12px;
   align-items: flex-start;
-  padding: 16px;
+  padding: 12px 14px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-card);
   background: var(--white);
@@ -1308,8 +1308,17 @@ td .muted {
 
 .status-line .icon {
   color: var(--brand);
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
+}
+
+.status-line strong {
+  font-weight: 500;
+}
+
+.status-line p {
+  font-size: 14px;
+  overflow-wrap: anywhere;
 }
 
 
