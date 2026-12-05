@@ -1,5 +1,5 @@
 {% extends "admin/base.html" %}
-{% load i18n static assets %}
+{% load i18n static assets icons %}
 
 {% comment %}
   Our version of Django's admin frame: a white top bar with the platform logo,
@@ -14,6 +14,7 @@
 {% block extrahead %}
   {{ block.super }}
   <link rel="icon" type="image/png" href="{% asset 'img/brand/favicon.png' %}">
+  <script src="{% asset 'js/admin.js' %}" defer></script>
 {% endblock %}
 
 {% comment %}
@@ -37,21 +38,37 @@
 </div>
 {% endblock %}
 
-{% block welcome-msg %}
-  <span class="admin-who">Signed in as <strong>{% firstof user.get_short_name user.get_username %}</strong></span>
-{% endblock %}
-
-{% block userlinks %}
-  {% if site_url %}
-    <a class="admin-pill" href="{{ site_url }}">View site</a>
-  {% endif %}
-  {% if user.has_usable_password %}
-    <a class="admin-pill" href="{% url 'admin:password_change' %}">Change password</a>
-  {% endif %}
-  <form id="logout-form" method="post" action="{% url 'admin:logout' %}">
-    {% csrf_token %}
-    <button type="submit" class="admin-pill">Log out</button>
-  </form>
+{% comment %}
+  Who is signed in, View site, Change password and Log out, kept together in one Account menu.
+{% endcomment %}
+{% block usertools %}
+{% if has_permission %}
+<div id="user-tools">
+  <details class="account-menu">
+    <summary>
+      {% icon "person" %}
+      <span>Account</span>
+      {% icon "expand_more" %}
+    </summary>
+    <div class="account-panel">
+      <p class="account-who">
+        Signed in as <strong>{% firstof user.get_short_name user.get_username %}</strong>
+        <span>{{ user.email }}</span>
+      </p>
+      {% if site_url %}
+        <a href="{{ site_url }}">{% icon "open_in_new" %} View site</a>
+      {% endif %}
+      {% if user.has_usable_password %}
+        <a href="{% url 'admin:password_change' %}">{% icon "key" %} Change password</a>
+      {% endif %}
+      <form id="logout-form" method="post" action="{% url 'admin:logout' %}">
+        {% csrf_token %}
+        <button type="submit">{% icon "logout" %} Log out</button>
+      </form>
+    </div>
+  </details>
+</div>
+{% endif %}
 {% endblock %}
 
 {% block nav-global %}{% endblock %}
